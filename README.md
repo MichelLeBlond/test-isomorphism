@@ -10,19 +10,39 @@ The page sets out both claims, shows every number, and states what they add up t
 
 ## Result: Claim B stands, strongly
 
-Two vision-language models (Gemma 4 31B, Qwen3.8 27B), each read two ways (averaged over the input, and at the point where
-the model starts answering "Describe the layout of this room."), on 207 arrangements:
+In this test, the models related a picture and a description only through shared surface notation, never through the
+room itself.
 
-- **Head-on, nothing matches.** Given a scan, no readout picks out its own description better than chance (found first
-  0–1% of the time vs 0.5% chance; average place 101–104 of 207 vs 104 chance).
-- **No shared shape beyond the raw inputs.** Scan vs English structural agreement is −0.04 to 0.09 (chance 0 ± ~0.05);
-  raw pixels vs raw characters, no model, give 0.10. English vs Klingon inside one model: −0.02 to 0.02.
-- **Why:** scan vectors follow the room (ρ 0.39–0.51 against the true differences), description vectors follow the wording
-  (0.48–0.75 against character counts; 0.02–0.05 against the room).
-- **Numbers in the text were what made them agree.** An earlier version with metric descriptions ("5.0 meters from the
-  north wall") showed scan-English agreement of 0.34–0.53. Natural descriptions removed it.
+Inside the same AI model, a picture of a room and a description of that same room end up unrelated, no closer to each
+other than to a description of a different room. The picture's vector follows the room's layout. The description's vector
+follows its wording. The two lined up only once, in an earlier version where the descriptions contained measurements: a
+shared notation that the tester supplied, not a shared room. That is what Claim B predicts. It holds strongly because two
+different models (Gemma 4 31B, Qwen3.8 27B), read two different ways, over 207 arrangements, all give the same answer.
 
-Limits: two models, one room, template descriptions, rendered scans, unverified Klingon grammar.
+### How to read the numbers
+
+- **Agreement** (0 to 1) asks whether two perspectives agree on which arrangements are alike and which are different.
+  1 means they agree completely. 0 means they agree no more than if the arrangements were shuffled and paired at random.
+  That makes 0 the "chance" level, and here anything within about 0.05 of 0 can't be told apart from it.
+- **Finding the match**: show a model one scan and all 207 descriptions, and see whether the right description comes out
+  closest. Pulling one out of a hat would get it right about 1 time in 207, and on average the right one would rank around
+  104th. The models did exactly that well, which is to say no better than the hat.
+
+### What each test was for, and what it showed
+
+| Test | The question it answers | Result | What it means |
+|---|---|---|---|
+| No model (raw pixels vs raw letters) | How alike are a picture and a description before any AI is involved? | Agreement 0.10 | The bar a model has to beat |
+| Models reading normally (Gemma, Qwen) | Do a scan and a description of the same room land in matching places? | Agreement 0.07 to 0.09; matches at the hat's rate | No. Below the bar. The scan's vector tracks the room, the description's tracks its wording |
+| Models asked to describe the layout (Gemma, Qwen) | Claim A's best chance: does pointing the model at the layout help? | Agreement −0.04 to 0.05; matches at the hat's rate | No change |
+| English vs Klingon (inside each model) | Do two languages describing the same room meet inside one model? | Agreement −0.02 to 0.02 | No. Same facts, different words, unrelated vectors |
+| Earlier run, with measurements ("5.0 meters from the north wall") | What happens when the description carries the numbers? | Agreement 0.34 to 0.53 | Agreement appears, but from shared notation, not a shared room |
+
+Two models were used so that a result can't be one model's quirk. They agreed in every row.
+
+Limits: two models, one room, template-written descriptions, rendered rather than real scans, and Klingon grammar
+unverified. A model trained specifically to match room images to room descriptions would be an explicit mapping layer,
+which is what Claim B says is required.
 
 ## The experiment
 
