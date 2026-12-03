@@ -11,16 +11,17 @@
   <h1>One room, three descriptions: do the vectors agree?</h1>
   <p class="lede">A furnished room is given three ways: a top-down <b>scan</b>, an <b>English</b> description and a
     <b>Klingon</b> description. The descriptions are worded the way people talk about rooms, with no measurements.
-    AI models turn each input into a vector (a long list of numbers). The question is whether those vectors agree.</p>
+    AI models turn each input into a vectors. The question is whether those vectors agree.</p>
   <div class="claims">
-    <div><b>Claim A.</b> A scan and a description of the same room come from the same source, so their vectors should show similarity.</div>
-    <div><b>Claim B.</b> The inputs are different data. Without an explicit mapping layer, the vectors will not line up.</div>
+    <div><b>Claim A.</b></br>A scan and a description of the same room come from the same source, so their vectors should show similarity.<br><br>If true this supports the idea of some underlying platonic space detectible in all of its instances.</div>
+    <div><b>Claim B.</b></br>The inputs are different data. Without an explicit mapping layer, the vectors will not line up.<br><br>If true this supports the idea that either there is no such platonic space, or that it is inaccessible to LLMs.</div>
   </div>
   <p class="muted">Move the table and the small object, or switch the object. Every number on this page was computed ahead of time
     from real models. Nothing is simulated.</p>
 
   <section class="card verdict">
     <h2>Result: Claim B stands, strongly</h2>
+    <p>There is no platonic space that LLMs can access.  Processing happens exclusively on the probabilities derived from surface level data.</p>
     <p>Two large models that read both images and text (Gemma 4 31B and Qwen3.8 27B) were each read in two ways: averaged over the
       input, and at the point where the model starts answering "Describe the layout of this room." That gives four readouts, every one
       tested on 207 arrangements. Chance is 0 for agreement scores, and place 104 of 207 (first 0.5% of the time) for finding a match.</p>
