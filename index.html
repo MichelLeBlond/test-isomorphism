@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One room, three descriptions: do the vectors agree?</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>One room, three descriptions: do the vectors agree?</h1>
+  <p class="lede">A furnished room is given three ways: a top-down <b>scan</b>, an <b>English</b> description and a
+    <b>Klingon</b> description. The descriptions are worded the way people talk about rooms, with no measurements.
+    AI models turn each input into a vector (a long list of numbers). The question is whether those vectors agree.</p>
+  <div class="claims">
+    <div><b>Claim A.</b> A scan and a description of the same room come from the same source, so their vectors should show similarity.</div>
+    <div><b>Claim B.</b> The inputs are different data. Without an explicit mapping layer, the vectors will not line up.</div>
+  </div>
+  <p class="muted">Move the table and the small object, or switch the object. Every number on this page was computed ahead of time
+    from real models. Nothing is simulated.</p>
+</header>
+
+<main>
+  <section class="left">
+    <div class="card">
+      <div class="card-head">
+        <h2>The room</h2>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <div class="label">Small object
+        <span class="seg" id="types" role="group" aria-label="Small object">
+          <button type="button" data-type="lamp">Lamp</button><button type="button" data-type="plant">Plant</button><button type="button" data-type="chair">Chair</button>
+        </span>
+      </div>
+      <svg id="room" viewBox="-40 -40 680 680" role="img" aria-label="Floor plan: drag the table or the small object"></svg>
+      <p class="muted small">Fixed: bed, door, window. Drag the table between its four places, and the small object between free spots.
+        A chair's facing comes with its spot. 207 arrangements in all, each one run through every model.</p>
+    </div>
+
+    <div class="card">
+      <h2>The three inputs for this arrangement</h2>
+      <div class="inputs">
+        <figure>
+          <img id="scan-img" alt="Rendered top-down scan given to the models" width="120" height="120">
+          <figcaption>Scan<br><span class="muted small">the exact image the models saw</span></figcaption>
+        </figure>
+        <div class="texts">
+          <div class="label">English</div>
+          <div id="en-text" class="sentence"></div>
+          <div class="label">Klingon
+            <span class="seg" role="group" aria-label="Klingon script">
+              <button type="button" data-script="klingon" class="on">Romanized</button><button type="button" data-script="klingon_piqad">pIqaD script</button>
+            </span>
+          </div>
+          <div id="kl-text" class="sentence"></div>
+          <div id="kl-note" class="muted small"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="card">
+      <h2>How each model sees the small object move</h2>
+      <p class="muted">Each small map is the room's 5 × 5 grid of spots, with the table and object kind held as they are now.
+        A cell's shade shows how close that arrangement's vector is to the current one (outlined). Darker means closer, scaled within
+        each map. Empty cells are covered by furniture. If two maps share a shape, those two perspectives agree on which arrangements are
+        near which. That's the <a href="#how">structural test</a>, scored over all 207 arrangements in the tables below.</p>
+      <div id="maps"></div>
+      <div class="ramp-legend"><span>farther</span><i></i><span>closer</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Structural agreement, all arrangements</h2>
+      <p class="muted">Spearman ρ between two perspectives' distance patterns across all 21,321 pairs of arrangements.
+        1 = same shape, 0 = unrelated. Grey cells sit inside the range shuffled data produces by chance (95%, 1,000 shuffles).
+        Hover a cell for details.</p>
+      <div id="struct"></div>
+    </div>
+
+    <div class="card">
+      <h2>What vs where</h2>
+      <p class="muted">The same test on two subsets of pairs. <b>Where only</b>: same table place and same kind of object, so only the
+        object's spot (and a chair's facing) differs. <b>What only</b>: same table place and same spot, so only the kind of object differs.
+        This separates agreement about concepts (lamp vs plant) from agreement about positions.</p>
+      <div id="split"></div>
+    </div>
+
+    <div class="card">
+      <h2>Direct comparison, only inside one model</h2>
+      <p class="muted">Vectors can be compared head-on only when they come from the same model. Between different models the axes mean
+        unrelated things. Here: is the matching input (same arrangement) closer than all the others? Chance: <span id="chance"></span>.</p>
+      <div id="direct"></div>
+    </div>
+  </section>
+</main>
+
+<section class="card wide" id="how">
+  <details>
+    <summary><h2>How to read this, and model details</h2></summary>
+    <div id="method">
+      <dl>
+        <dt>Vector</dt>
+        <dd>A model reads an input (an image or a sentence) and outputs a fixed-length list of numbers: 5,376 for Gemma 4 31B,
+          5,120 for Qwen3.8 27B. Each model invents its own axes, so the 37th number means something different in every
+          model. Even the same model retrained with a different random seed would give unrelated-looking numbers.</dd>
+
+        <dt>Cosine distance</dt>
+        <dd>How far apart two vectors from the <em>same</em> model point: 0 = same direction, 1 = unrelated, 2 = opposite.</dd>
+
+        <dt>Structural test ("station to cathedral")</dt>
+        <dd>Two maps of one city, at different scales, rotated, labelled in different languages, can't be laid on top of each
+          other. You can still check whether the distance from the station to the cathedral is proportionally the same on both.
+          Here every perspective is asked how far apart it places each pair of arrangements. If two perspectives' distances rise
+          and fall together (Spearman ρ near 1), they share structure, even though their vectors can't be compared directly. Each
+          model is compared only with itself. Nothing is translated between them.</dd>
+
+        <dt>Chance range</dt>
+        <dd>The tester knows which scan goes with which description, and that pairing is used only for grading. To show what the
+          pairing alone produces, the analysis shuffles it 1,000 times and records ρ each time. The middle 95% of those values is the
+          chance range. A ρ inside it (grey cell) is indistinguishable from no shared structure. The models are deterministic, so
+          running them again gives identical numbers: the shuffle is the noise floor.</dd>
+
+        <dt>Direct test</dt>
+        <dd>Possible only inside one model, where all vectors share the same axes. For each arrangement: is the matching input
+          (say, the English description of the same arrangement) nearer than all the non-matching ones? "Rank 1" means the match was
+          the nearest.</dd>
+
+        <dt>Why the cosine scores are all near 1</dt>
+        <dd>Inside a large model, almost all vectors point in a similar direction, so any two inputs score high. A raw cosine score
+          therefore says little. What counts is whether the matched pair scores higher than the mismatched pairs, and that is what the
+          direct test checks.</dd>
+
+        <dt>The room itself</dt>
+        <dd>A reference for what perfect agreement would look like: metres moved by the small object and the table, plus a fixed
+          amount when the kind of object changes (2) or a chair turns (0.5). Those weights are a judgment call. The scan-vs-description
+          tests don't use them.</dd>
+      </dl>
+
+      <h3>The models</h3>
+      <dl>
+        <dt>Gemma 4 31B (mlx-community/gemma-4-31b-it-4bit)</dt>
+        <dd>A large language model that also reads images. Each input is given to it alone, inside its usual chat format, with no
+          question asked. The vector is layer 30 of 60, averaged over the input's own tokens (the image's tokens, or the
+          description's).</dd>
+        <dt>Qwen3.8 27B (mlx-community/Qwen3.8-27B-4bit)</dt>
+        <dd>Same kind of model and the same procedure. Layer 32 of 64.</dd>
+        <dt>"Asked for the layout" (both models)</dt>
+        <dd>A second way of reading the same models, which gives Claim A its best chance. Averaging over every word of a description
+          may capture its phrasing rather than the room. So each input, image or text, is followed by the same instruction:
+          "Describe the layout of this room." The vector is the model's state at the point where its answer would begin, once it
+          has taken in the whole input. The model is never asked to actually write the answer.</dd>
+        <dt>No model (raw input), the baseline</dt>
+        <dd>What the inputs carry before any model touches them. Scan = the image's grey-level pixels. Text = counts of every
+          3-character sequence. If raw pixels and raw characters already agreed, model agreement would prove nothing.</dd>
+      </dl>
+
+      <h3>Large models: which layer?</h3>
+      <p>A large model has a vector at every layer. The page uses the middle layer (50% depth), chosen before looking at the
+        results because middle layers usually carry the most meaning. This table shows the other depths, so you can see how much that
+        choice matters. Values are Spearman ρ over all arrangements.</p>
+      <div id="sweep" class="scroll"></div>
+
+      <h3>The inputs</h3>
+      <dl>
+        <dt>Scan</dt>
+        <dd>A rendered top-down floor plan (448×448 px) drawn with ordinary floor-plan symbols: bed with pillows, door swing, window,
+          table, and a lamp, plant or chair. There is no text in the image.</dd>
+        <dt>English</dt>
+        <dd>No measurements. Each description places the small object in one or two of four ways: by the room and compass ("in
+          the south-east corner"), relative to another object ("between the bed and the table"), in front of or behind something
+          ("on the far side of the table"), or from the doorway ("on your left as you walk in"). Wording, sentence order and whether
+          the bed, door and window get mentioned all vary from one arrangement to the next.</dd>
+        <dt>Klingon</dt>
+        <dd>The same facts, but each Klingon description picks its own mix of those four ways, independently of the English. So the
+          two often describe one arrangement differently, as two people would. Klingon also divides space its own way. Distance from the
+          speaker has two degrees, <i>naDev</i> (hereabouts) and <i>pa'</i> (thereabouts), where the English uses three (near the
+          door, partway in, far end). "In front of" and "behind" are nouns (<i>tlhop</i>, <i>'em</i>). A chair facing the doorway
+          "watches me" (<i>mubej quS</i>). The grammar is a best effort, unverified by a Klingon speaker. The pIqaD version is the same
+          text in Klingon script (ConScript Unicode private-use encoding).</dd>
+      </dl>
+
+      <h3>Limits</h3>
+      <p>One room, three kinds of small object, four table places. The descriptions come from templates, varied but not written by
+        people. Two large models. The coordinates exist only to build the scenes and to grade. No model ever sees them.</p>
+    </div>
+  </details>
+</section>
+
+<div id="tip" role="tooltip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

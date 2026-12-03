@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.cache/
+data/embeddings/
+.DS_Store
+.claude/settings.local.json
+data/embeddings_large/

@@ -1,0 +1,350 @@
+"use strict";
+// Static viewer for data/results.json (built by scripts/analyze.py). No dependencies.
+
+const SVGNS = "http://www.w3.org/2000/svg";
+const PX = 100; // room SVG units per metre
+const RAMP_LIGHT = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"];
+const RAMP_DARK = ["#1f2a38", "#104281", "#1c5cab", "#2a78d6", "#5598e7", "#86b6ef", "#cde2fb"];
+const COLUMNS = ["scan", "english", "klingon"];
+const TYPE_LABEL = { lamp: "Lamp", plant: "Plant", chair: "Chair" };
+
+let R, N, state = { idx: 0, script: "klingon" };
+const DIST = {}; // space id -> Uint8Array of the packed upper triangle
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, text) => {
+  const e = tag.startsWith("svg:") ? document.createElementNS(SVGNS, tag.slice(4)) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+
+// ---------------------------------------------------------------- data helpers
+function decode(p) { return Uint8Array.from(atob(p.b64), (c) => c.charCodeAt(0)); }
+function dist(sid, i, j) {
+  if (i === j) return 0;
+  if (i > j) [i, j] = [j, i];
+  const p = sid === "truth" ? R.truth : space(sid).dist;
+  const k = i * N - (i * (i + 1)) / 2 + (j - i - 1);
+  return p.min + (DIST[sid][k] / 255) * (p.max - p.min);
+}
+const space = (id) => R.spaces.find((s) => s.id === id);
+const persp = (p) => (p === "klingon" ? state.script : p);
+const modelName = (id) => R.models.find((m) => m.id === id).name;
+const label = (sid) => (sid === "truth" ? "Room (true difference)" : `${modelName(space(sid).model)} · ${R.perspective_label[space(sid).perspective]}`);
+const structural = (a, b) => R.structural[`${a}|${b}`] || R.structural[`${b}|${a}`];
+const isChance = (s) => s.rho >= s.null_lo && s.rho <= s.null_hi;
+const cur = () => R.scenes[state.idx];
+const key = (s) => `${s.table}|${s.type}|${s.x}|${s.y}`;
+let INDEX;
+function describe(i) {
+  const s = R.scenes[i];
+  const face = s.facing ? `, facing ${s.facing}` : "";
+  return `${TYPE_LABEL[s.type]} at ${s.x.toFixed(1)} m E, ${s.y.toFixed(1)} m S${face}; table: ${s.table}`;
+}
+
+function rampColor(t) { // t in [0,1], 1 = closest
+  const r = dark() ? RAMP_DARK : RAMP_LIGHT, x = Math.max(0, Math.min(1, t)) * (r.length - 1);
+  const a = Math.floor(x), b = Math.min(r.length - 1, a + 1), f = x - a;
+  const h = (c) => [1, 3, 5].map((o) => parseInt(c.slice(o, o + 2), 16));
+  const [ca, cb] = [h(r[a]), h(r[b])];
+  return `rgb(${ca.map((v, k) => Math.round(v + (cb[k] - v) * f)).join(",")})`;
+}
+
+// ---------------------------------------------------------------- tooltip
+const tip = () => $("#tip");
+function showTip(ev, html) { const t = tip(); t.innerHTML = html; t.hidden = false; moveTip(ev); }
+function moveTip(ev) {
+  const t = tip(), pad = 14;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + t.offsetWidth > innerWidth) x = ev.clientX - t.offsetWidth - pad;
+  if (y + t.offsetHeight > innerHeight) y = ev.clientY - t.offsetHeight - pad;
+  t.style.left = x + "px"; t.style.top = y + "px";
+}
+const hideTip = () => { tip().hidden = true; };
+
+// ---------------------------------------------------------------- scene selection
+function findScene(table, type, x, y) {
+  // nearest valid spot for this table and object kind
+  let best = null, bd = Infinity;
+  R.scenes.forEach((s, i) => {
+    if (s.table !== table || s.type !== type) return;
+    const d = Math.hypot(s.x - x, s.y - y);
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+
+// ---------------------------------------------------------------- room
+let tableEl, objG;
+function buildRoom() {
+  const svg = $("#room"), room = R.room, S = room.size;
+  const rect = (r, cls) => el("svg:rect", { class: cls, x: r[0] * PX, y: r[1] * PX, width: (r[2] - r[0]) * PX, height: (r[3] - r[1]) * PX, rx: 6 });
+  svg.append(el("svg:rect", { class: "floor", x: 0, y: 0, width: S * PX, height: S * PX }));
+  for (const g of room.grid) for (const h of room.grid) svg.append(el("svg:circle", { class: "snap", cx: g * PX, cy: h * PX, r: 4 }));
+  const wall = (x1, y1, x2, y2) => svg.append(el("svg:line", { class: "wallseg", x1: x1 * PX, y1: y1 * PX, x2: x2 * PX, y2: y2 * PX }));
+  wall(0, 0, S, 0); wall(0, 0, 0, S); wall(0, S, room.door[0], S); wall(room.door[1], S, S, S);
+  wall(S, 0, S, room.window[0]); wall(S, room.window[1], S, S);
+  svg.append(el("svg:line", { class: "window", x1: S * PX, y1: room.window[0] * PX, x2: S * PX, y2: room.window[1] * PX }));
+  const dr = (room.door[1] - room.door[0]) * PX;
+  svg.append(el("svg:path", { class: "doorswing", d: `M${room.door[0] * PX},${S * PX - dr} A${dr},${dr} 0 0 1 ${room.door[1] * PX},${S * PX}` }));
+  svg.append(rect(room.bed, "bed"));
+  const b = room.bed;
+  svg.append(el("svg:rect", { class: "pillow", x: (b[0] + 0.15) * PX, y: (b[1] + 0.12) * PX, width: 80, height: 36, rx: 6 }));
+  svg.append(el("svg:rect", { class: "pillow", x: (b[0] + 1.05) * PX, y: (b[1] + 0.12) * PX, width: 80, height: 36, rx: 6 }));
+  const c = (t, x, y) => svg.append(el("svg:text", { class: "compass", x, y, "text-anchor": "middle", "dominant-baseline": "middle" }, t));
+  c("N", 300, -22); c("S", 300, 622); c("W", -22, 300); c("E", 622, 300);
+  tableEl = el("svg:rect", { class: "table", rx: 6, tabindex: 0, "aria-label": "Table. Drag to move." });
+  objG = el("svg:g", { class: "obj", tabindex: 0, "aria-label": "Small object. Drag to move." });
+  svg.append(tableEl, objG);
+
+  const toRoom = (ev) => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return [p.x / PX, p.y / PX];
+  };
+  let drag = null;
+  svg.addEventListener("pointerdown", (ev) => {
+    const [x, y] = toRoom(ev), t = room.tables[cur().table];
+    drag = x >= t[0] && x <= t[2] && y >= t[1] && y <= t[3] ? "table" : "obj";
+    svg.setPointerCapture(ev.pointerId); move(x, y);
+  });
+  svg.addEventListener("pointermove", (ev) => { if (drag) move(...toRoom(ev)); });
+  svg.addEventListener("pointerup", () => { drag = null; });
+  function move(x, y) {
+    const s = cur();
+    if (drag === "table") {
+      let best = s.table, bd = Infinity;
+      for (const [name, r] of Object.entries(room.tables)) {
+        const d = Math.hypot((r[0] + r[2]) / 2 - x, (r[1] + r[3]) / 2 - y);
+        if (d < bd) { bd = d; best = name; }
+      }
+      if (best !== s.table) select(findScene(best, s.type, s.x, s.y));
+    } else select(findScene(s.table, s.type, x, y));
+  }
+}
+function drawRoom() {
+  const s = cur(), t = R.room.tables[s.table];
+  Object.entries({ x: t[0] * PX, y: t[1] * PX, width: (t[2] - t[0]) * PX, height: (t[3] - t[1]) * PX }).forEach(([k, v]) => tableEl.setAttribute(k, v));
+  objG.innerHTML = "";
+  objG.setAttribute("transform", `translate(${s.x * PX},${s.y * PX})`);
+  if (s.type === "lamp") {
+    objG.append(el("svg:circle", { class: "glow", r: 46 }), el("svg:circle", { class: "lampshade", r: 28 }), el("svg:circle", { class: "lampstem", r: 5 }));
+  } else if (s.type === "plant") {
+    for (let k = 0; k < 7; k++) {
+      const a = (k * 2 * Math.PI) / 7;
+      objG.append(el("svg:circle", { class: "leaf", cx: Math.cos(a) * 25, cy: Math.sin(a) * 25, r: 12 }));
+    }
+    objG.append(el("svg:circle", { class: "pot", r: 14 }));
+  } else {
+    const rot = { north: 0, east: 90, south: 180, west: 270 }[s.facing];
+    const g = el("svg:g", { transform: `rotate(${rot})` });
+    g.append(el("svg:rect", { class: "seat", x: -25, y: -25, width: 50, height: 50, rx: 5 }), el("svg:rect", { class: "back", x: -25, y: 19, width: 50, height: 10 }));
+    objG.append(g);
+  }
+  document.querySelectorAll("#types button").forEach((b) => b.classList.toggle("on", b.dataset.type === s.type));
+}
+
+// ---------------------------------------------------------------- inputs
+function drawInputs() {
+  const i = state.idx;
+  $("#scan-img").src = `data/scans/${String(i).padStart(3, "0")}.png`;
+  $("#en-text").textContent = R.texts.english[i];
+  $("#kl-text").textContent = R.texts[state.script][i];
+  $("#kl-note").textContent = state.script === "klingon"
+    ? "Klingon in Latin letters. Grammar is a best effort and unverified."
+    : "Klingon script, encoded in Unicode's private-use area. Without a pIqaD font your browser shows boxes. Text models face a similar gap: these characters were rare or absent in their training data.";
+}
+
+// ---------------------------------------------------------------- maps
+const mapEls = {}; // space id -> {cells, sel, caption, wrap}
+function buildMaps() {
+  const box = $("#maps"); box.innerHTML = "";
+  for (const k in mapEls) delete mapEls[k];
+  box.append(el("div"));
+  for (const c of COLUMNS) box.append(el("div", { class: "map-colhead" }, R.perspective_label[persp(c)].replace(" (romanized)", "")));
+  const rows = [{ id: "truth", name: "The room itself", trained: "How different the arrangements really are: what perfect agreement looks like." }, ...R.models];
+  for (const m of rows) {
+    const head = el("div", { class: "map-rowhead" });
+    head.append(el("b", {}, m.name), el("span", {}, m.trained));
+    box.append(head);
+    COLUMNS.forEach((c, ci) => {
+      const sid = m.id === "truth" ? (ci === 0 ? "truth" : null) : `${m.id}/${persp(c)}`;
+      box.append(sid ? buildMap(sid) : el("div"));
+    });
+  }
+}
+function buildMap(sid) {
+  const wrap = el("div", { class: "map", "data-space": sid });
+  const svg = el("svg:svg", { viewBox: "0 0 5 5", role: "img", "aria-label": label(sid) });
+  const cells = [];
+  R.room.grid.forEach((y, r) => R.room.grid.forEach((x, c) => {
+    const rect = el("svg:rect", { class: "cell", x: c, y: r, width: 1, height: 1 });
+    rect.addEventListener("pointerenter", (ev) => cellTip(ev, sid, rect.__scene));
+    rect.addEventListener("pointermove", moveTip);
+    rect.addEventListener("pointerleave", hideTip);
+    svg.append(rect); cells.push({ rect, x, y });
+  }));
+  const sel = el("svg:rect", { class: "sel", width: 0.8, height: 0.8 });
+  svg.append(sel);
+  const caption = el("div");
+  wrap.append(svg, caption);
+  mapEls[sid] = { cells, sel, caption, wrap };
+  return wrap;
+}
+function drawMaps() {
+  const s = cur(), i = state.idx;
+  for (const [sid, m] of Object.entries(mapEls)) {
+    // the slice shown: same table place and same kind of object, every spot
+    const slice = m.cells.map((c) => ({ ...c, j: INDEX.get(`${s.table}|${s.type}|${c.x}|${c.y}`) }));
+    const vals = slice.filter((c) => c.j !== undefined && c.j !== i).map((c) => dist(sid, i, c.j));
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    for (const c of slice) {
+      c.rect.__scene = c.j;
+      if (c.j === undefined) { c.rect.setAttribute("fill", "none"); c.rect.setAttribute("class", "cell blocked"); continue; }
+      c.rect.setAttribute("class", "cell");
+      const v = dist(sid, i, c.j);
+      c.rect.setAttribute("fill", c.j === i ? rampColor(1) : rampColor(hi === lo ? 0.5 : 1 - (v - lo) / (hi - lo)));
+    }
+    m.sel.setAttribute("x", R.room.grid.indexOf(s.x) + 0.1); m.sel.setAttribute("y", R.room.grid.indexOf(s.y) + 0.1);
+    m.caption.textContent = sid === "truth" ? "" : `ρ vs room ${structural(sid, "truth").rho.toFixed(2)}`;
+  }
+}
+function cellTip(ev, sid, j) {
+  if (j === undefined) return showTip(ev, "Covered by furniture or the doorway: no scene here.");
+  const i = state.idx;
+  const all = R.scenes.map((_, k) => dist(sid, i, k));
+  const rank = all.filter((v, k) => k !== i && v < all[j]).length + 1;
+  showTip(ev, j === i ? `<b>${label(sid)}</b><br>Current arrangement`
+    : `<b>${label(sid)}</b><br>${describe(j)}<br>#${rank} closest of ${N - 1} arrangements to the current one`);
+}
+
+// ---------------------------------------------------------------- structural table
+function visibleSpaces() {
+  return R.spaces.filter((s) => s.perspective !== (state.script === "klingon" ? "klingon_piqad" : "klingon")).map((s) => s.id);
+}
+function rhoColor(s) {
+  if (isChance(s)) return null;
+  if (s.rho < 0) return { bg: dark() ? "#7a2a1e" : "#f4c7bd", fg: "inherit" };
+  const t = Math.min(1, s.rho);
+  return { bg: rampColor(t), fg: (dark() ? t < 0.55 : t > 0.45) ? "#fff" : "#0b0b0b" };
+}
+function rhoCell(s, onEnter) {
+  const col = rhoColor(s);
+  const td = el("td", { class: "rho" + (col ? "" : " chance") }, s.rho.toFixed(2));
+  if (col) { td.style.background = col.bg; td.style.color = col.fg; }
+  td.addEventListener("pointerenter", (ev) => { onEnter?.(); showTip(ev, td.__tip); });
+  td.addEventListener("pointermove", moveTip);
+  td.addEventListener("pointerleave", () => { hideTip(); document.querySelectorAll(".map.hl").forEach((m) => m.classList.remove("hl")); });
+  td.__tip = `ρ = ${s.rho.toFixed(3)} over ${s.pairs.toLocaleString()} pairs<br>chance range ${s.null_lo.toFixed(3)} to ${s.null_hi.toFixed(3)}<br>` +
+    (isChance(s) ? "inside the chance range: no detectable shared structure" : `outside the chance range (p ≈ ${s.p})`);
+  return td;
+}
+function drawStructural() {
+  const ids = ["truth", ...visibleSpaces()];
+  const t = el("table"), head = el("tr");
+  head.append(el("th"));
+  ids.slice(0, -1).forEach((id) => { const th = el("th", { class: "rot" }); th.append(el("div", {}, label(id))); head.append(th); });
+  t.append(head);
+  ids.forEach((a, r) => {
+    if (r === 0) return;
+    const tr = el("tr"); tr.append(el("th", {}, label(a)));
+    ids.forEach((b, c) => {
+      if (c >= r) return;
+      const td = rhoCell(structural(a, b), () => [a, b].forEach((id) => mapEls[id]?.wrap.classList.add("hl")));
+      td.__tip = `<b>${label(a)}</b><br>vs <b>${label(b)}</b><br>` + td.__tip;
+      tr.append(td);
+    });
+    t.append(tr);
+  });
+  const box = $("#struct"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
+}
+
+// ---------------------------------------------------------------- what vs where
+function drawSplit() {
+  const hidden = state.script === "klingon" ? "klingon_piqad" : "klingon";
+  const t = el("table", { class: "split" }), h = el("tr");
+  ["Model", "Comparison", "All pairs", "Where only", "What only"].forEach((x) => h.append(el("th", {}, x)));
+  const thead = el("thead"); thead.append(h); t.append(thead);
+  const tb = el("tbody");
+  for (const [model, rows] of Object.entries(R.split)) {
+    rows.filter((r) => !r.pair.includes(hidden)).forEach((r, k) => {
+      const [a, b] = r.pair.split("|");
+      const tr = el("tr");
+      tr.append(el("td", {}, k === 0 ? modelName(model) : ""),
+                el("td", {}, `${R.perspective_label[a]} vs ${R.perspective_label[b]}`.replace(/ \((romanized|pIqaD script)\)/g, "")));
+      ["all", "where", "what"].forEach((sub) => tr.append(rhoCell(r[sub])));
+      tb.append(tr);
+    });
+  }
+  t.append(tb);
+  const box = $("#split"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
+}
+
+// ---------------------------------------------------------------- direct table
+function drawDirect() {
+  const vis = new Set(visibleSpaces());
+  const rows = R.shared.filter((d) => vis.has(`${d.model}/${d.a}`) && vis.has(`${d.model}/${d.b}`));
+  const t = el("table", { class: "direct" }), h = el("tr");
+  ["Model", "Comparison", "Matched (avg cos)", "Mismatched (avg cos)", "Matching input is nearest", "Avg rank of match", "Rank here"].forEach((x) => h.append(el("th", {}, x)));
+  const thead = el("thead"); thead.append(h); t.append(thead);
+  const tb = el("tbody");
+  for (const d of rows) {
+    const tr = el("tr");
+    [modelName(d.model), `${R.perspective_label[d.a]} ↔ ${R.perspective_label[d.b]}`.replace(/ \((romanized|pIqaD script)\)/g, ""),
+     d.matched_mean.toFixed(3), d.mismatched_mean.toFixed(3), `${(d.top1 * 100).toFixed(1)}%`, d.mean_rank.toFixed(1), `${d.ranks[state.idx]} of ${N}`]
+      .forEach((x, k) => tr.append(el("td", k === 6 ? { class: "now" } : {}, x)));
+    tb.append(tr);
+  }
+  t.append(tb);
+  const box = $("#direct"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
+  $("#chance").textContent = `nearest 1 time in ${N} (${(100 / N).toFixed(1)}%), average rank ${((N + 1) / 2).toFixed(0)}`;
+}
+
+// ---------------------------------------------------------------- layer sweep (method drawer)
+function drawSweep() {
+  const box = $("#sweep"), sweep = R.layer_sweep || {};
+  if (!Object.keys(sweep).length) { box.textContent = "No large-model data in this build."; return; }
+  const cols = [["scan|truth", "Scan vs room"], ["scan|english", "Scan vs English"], ["scan|klingon", "Scan vs Klingon"],
+                ["english|klingon", "English vs Klingon"], ["english|klingon_piqad", "English vs pIqaD"]];
+  const t = el("table", { class: "direct" }), h = el("tr");
+  ["Model", "Layer", ...cols.map((c) => c[1])].forEach((x) => h.append(el("th", {}, x)));
+  const thead = el("thead"); thead.append(h); t.append(thead);
+  const tb = el("tbody");
+  for (const [model, rows] of Object.entries(sweep)) {
+    rows.forEach((r, k) => {
+      const tr = el("tr"), now = k === 1 ? { class: "now" } : {};
+      tr.append(el("td", {}, k === 0 ? modelName(model) : ""), el("td", now, r.layer.slice(1) + (k === 1 ? " (used)" : "")));
+      cols.forEach(([c]) => tr.append(el("td", now, r[c].toFixed(2))));
+      tb.append(tr);
+    });
+  }
+  t.append(tb); box.innerHTML = ""; box.append(t);
+}
+
+// ---------------------------------------------------------------- wiring
+function select(i) {
+  if (i === null || i === undefined) return;
+  if (i === state.idx && objG.childNodes.length) return;
+  state.idx = i; drawRoom(); drawInputs(); drawMaps(); drawDirect();
+}
+function setScript(s) {
+  state.script = s;
+  document.querySelectorAll("button[data-script]").forEach((b) => b.classList.toggle("on", b.dataset.script === s));
+  buildMaps(); drawInputs(); drawMaps(); drawStructural(); drawSplit(); drawDirect();
+}
+
+fetch("data/results.json", { cache: "no-cache" }).then((r) => r.json()).then((data) => {
+  R = data; N = R.scenes.length; state.idx = R.default_index;
+  INDEX = new Map(R.scenes.map((s, i) => [key(s), i]));
+  DIST.truth = decode(R.truth);
+  for (const s of R.spaces) DIST[s.id] = decode(s.dist);
+  buildRoom(); buildMaps(); drawStructural(); drawSplit(); drawSweep();
+  drawRoom(); drawInputs(); drawMaps(); drawDirect();
+  $("#reset").addEventListener("click", () => select(R.default_index));
+  document.querySelectorAll("#types button").forEach((b) => b.addEventListener("click", () => {
+    const s = cur(); select(findScene(s.table, b.dataset.type, s.x, s.y));
+  }));
+  document.querySelectorAll("button[data-script]").forEach((b) => b.addEventListener("click", () => setScript(b.dataset.script)));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawMaps(); drawStructural(); drawSplit(); });
+}).catch((e) => { document.querySelector("main").textContent = "Could not load data/results.json: " + e; console.error(e); });
