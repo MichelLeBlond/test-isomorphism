@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One room, three descriptions: do the vectors agree?</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <header>
@@ -22,22 +22,52 @@
   <section class="card verdict">
     <h2>Result: Claim B stands, strongly</h2>
     <p>There is no platonic space that LLMs can access.  Processing happens exclusively on the probabilities derived from surface level data.</p>
-    <p>Two large models that read both images and text (Gemma 4 31B and Qwen3.8 27B) were each read in two ways: averaged over the
-      input, and at the point where the model starts answering "Describe the layout of this room." That gives four readouts, every one
-      tested on 207 arrangements. Chance is 0 for agreement scores, and place 104 of 207 (first 0.5% of the time) for finding a match.</p>
+    <h3>In one paragraph</h3>
+    <p>Inside the same AI model, a picture of a room and a description of that same room end up unrelated, no closer to each other
+      than to a description of a different room. The picture's vector follows the room's layout. The description's vector follows its
+      wording. The two lined up only once, in an earlier version where the descriptions contained measurements: a shared notation that the
+      tester supplied, not a shared room. That is what Claim B predicts. It holds strongly because two different models, read two
+      different ways, over 207 arrangements, all give the same answer.</p>
+
+    <h3>How to read the numbers</h3>
     <ul>
-      <li><b>Head-on, nothing matches.</b> Given a scan, no readout can pick out its own description: the match is found first 0–1% of
-        the time and lands on average at place 101–104, which is chance. Matching and non-matching pairs score the same similarity.</li>
-      <li><b>Not even the shape matches, beyond what the raw inputs already share.</b> Scan vs English structural agreement is −0.04 to
-        0.09 across the four readouts. Raw pixels against raw characters, with no model at all, give 0.10. English vs Klingon, inside the
-        same model, is −0.02 to 0.02: chance.</li>
-      <li><b>Why: the two sides track different things.</b> Every model's scan vectors follow the room (0.39 to 0.51 against the true
-        differences). Its description vectors don't (0.02 to 0.05). They follow the wording instead: 0.48 to 0.75 against raw character
-        counts. Asking the model to "describe the layout" didn't change this.</li>
-      <li><b>The one way to make them agree was to put numbers in the text.</b> An earlier version of this test described the lamp in
-        metres ("5.0 meters from the north wall"). There, scan and English agreed at 0.34 to 0.53. Once the descriptions became the way
-        people talk, that agreement went away. The shared structure came from shared notation, not from a shared room.</li>
+      <li><b>Agreement</b> (0 to 1) asks whether two perspectives agree on which arrangements are alike and which are different.
+        <b>1</b> means they agree completely. <b>0</b> means they agree no more than if their arrangements were shuffled and paired at
+        random. That makes 0 the "chance" level, and here anything within about 0.05 of 0 can't be told apart from it. For scale, the
+        earlier version with measurements in the text reached 0.34 to 0.53.</li>
+      <li><b>Finding the match</b>: show a model one scan and all 207 descriptions, and see whether the right description comes out
+        closest. Pulling one out of a hat would get it right about 1 time in 207, and on average the right one would rank around
+        104th, mid-pack. The models did exactly that well, which is to say no better than the hat.</li>
     </ul>
+
+    <h3>What each test was for, and what it showed</h3>
+    <div class="scroll"><table class="readouts">
+      <thead><tr><th>Test</th><th>The question it answers</th><th>Result</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>No model<br><span class="muted">raw pixels vs raw letters</span></td>
+          <td>How alike are a picture and a description before any AI is involved?</td>
+          <td>Agreement 0.10</td>
+          <td>The bar a model has to beat. Agreement at or below it comes from the inputs, not from any understanding.</td></tr>
+        <tr><td>Models reading normally<br><span class="muted">Gemma, Qwen</span></td>
+          <td>When a model that learned both pictures and language reads a scan and a description of the same room, do they land in
+            matching places?</td>
+          <td>Agreement 0.07 to 0.09.<br>Finds the match at the hat's rate.</td>
+          <td>No. Below the bar. The scan's vector tracks the room. The description's tracks its wording.</td></tr>
+        <tr><td>Models asked to describe the layout<br><span class="muted">Gemma, Qwen</span></td>
+          <td>Claim A's best chance: if the model is pointed at the layout, does the wording stop getting in the way?</td>
+          <td>Agreement −0.04 to 0.05.<br>Finds the match at the hat's rate.</td>
+          <td>No change. Even when it's focused on the layout, the model doesn't relate the picture to the words.</td></tr>
+        <tr><td>English vs Klingon<br><span class="muted">inside each model</span></td>
+          <td>Do two languages describing the same room meet inside one model?</td>
+          <td>Agreement −0.02 to 0.02</td>
+          <td>No. Same facts, different words, unrelated vectors.</td></tr>
+        <tr><td>Earlier run, with measurements<br><span class="muted">"5.0 meters from the north wall"</span></td>
+          <td>What happens when the description carries the numbers?</td>
+          <td>Agreement 0.34 to 0.53</td>
+          <td>Agreement appears, but because picture and text share a notation, not because they share a room.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted small">Two models were used so that a result can't be one model's quirk. They agreed in every row.</p>
     <p class="muted small">Limits: two models, one room, template-written descriptions, rendered rather than real scans, and Klingon
       grammar unverified. A model trained specifically to match room images to room descriptions would be an explicit mapping layer,
       which is what Claim B says is required.</p>
@@ -121,14 +151,17 @@
 
     <div class="card">
       <h2>Direct comparison: can the model find the match?</h2>
-      <p class="muted">This is the plainest form of Claim A. Inside one model, every vector uses the same axes, so they can be compared
-        head-on. Take the scan of the current arrangement. Line up all <span class="n-scenes"></span> English descriptions by how close
-        their vectors are to the scan's vector. If the scan and its own description really ended up "similar", the matching description
-        would be at the front of the line: place 1.</p>
-      <p class="muted">If the vectors carry nothing shared, the match lands anywhere in the line: on average at place
-        <b><span class="chance-rank"></span></b>, and first only <b><span class="chance-first"></span></b> of the time. Those are the
-        chance values. The last column shows why: the average similarity of matching pairs is the same as for non-matching pairs.
-        This test isn't possible between two different models, whose axes mean unrelated things.</p>
+      <p class="muted">The plainest form of Claim A: show a model one scan and all <span class="n-scenes"></span> descriptions. Does the
+        description of the same arrangement come out closest? It only works inside one model, because different models' vectors
+        can't be compared head-on.</p>
+      <ul class="muted small keys">
+        <li><b>Found first</b>: how often the right description came out closest. A random pick: <span class="chance-first"></span>.</li>
+        <li><b>Avg. place</b>: where the right description ranked on average (1 = always first). A random pick:
+          <span class="chance-rank"></span>.</li>
+        <li><b>Here</b>: its place for the arrangement shown in the room above.</li>
+        <li><b>Similarity, match / other</b>: the model's average similarity for matching pairs against non-matching pairs. Equal
+          numbers mean it can't tell them apart.</li>
+      </ul>
       <div id="direct"></div>
     </div>
   </section>
@@ -227,6 +260,6 @@
 </section>
 
 <div id="tip" role="tooltip" hidden></div>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

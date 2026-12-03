@@ -313,18 +313,23 @@ function drawDirect() {
   const vis = new Set(visibleSpaces());
   const rows = R.shared.filter((d) => vis.has(`${d.model}/${d.a}`) && vis.has(`${d.model}/${d.b}`));
   const chanceRank = ((N + 1) / 2).toFixed(0), chanceFirst = (100 / N).toFixed(1);
-  const t = el("table", { class: "direct" }), h = el("tr");
-  ["Model", "Given … find the matching …", `Found it first (chance ${chanceFirst}%)`,
-   `Average place of the match (1 = best, chance ${chanceRank})`, `Place for this arrangement (of ${N})`,
-   "Average similarity: matching vs non-matching pairs"].forEach((x) => h.append(el("th", {}, x)));
+  const SHORT = { "gemma4-31b": "Gemma", "gemma4-31b-prompted": "Gemma · layout", "qwen3.8-27b": "Qwen", "qwen3.8-27b-prompted": "Qwen · layout" };
+  const name = (p) => R.perspective_label[p].replace(/ \((romanized|pIqaD script)\)/g, "");
+  const t = el("table", { class: "direct compact" }), h = el("tr");
+  ["Model", "Pair", "Found first", "Avg. place", "Here", "Similarity, match / other"].forEach((x) => h.append(el("th", {}, x)));
   const thead = el("thead"); thead.append(h); t.append(thead);
   const tb = el("tbody");
+  const chance = el("tr", { class: "chance-row" });
+  ["Random pick", "", `${chanceFirst}%`, chanceRank, "", "equal"].forEach((x) => chance.append(el("td", {}, x)));
+  tb.append(chance);
+  let last = null;
   for (const d of rows) {
     const tr = el("tr");
-    const name = (p) => R.perspective_label[p].replace(/ \((romanized|pIqaD script)\)/g, "");
-    [modelName(d.model), `${name(d.a)} → ${name(d.b)}`, `${(d.top1 * 100).toFixed(1)}%`, d.mean_rank.toFixed(0),
-     String(d.ranks[state.idx]), `${d.matched_mean.toFixed(3)} vs ${d.mismatched_mean.toFixed(3)}`]
+    [d.model === last ? "" : SHORT[d.model] || modelName(d.model), `${name(d.a)} → ${name(d.b)}`, `${(d.top1 * 100).toFixed(1)}%`,
+     d.mean_rank.toFixed(0), String(d.ranks[state.idx]), `${d.matched_mean.toFixed(3)} / ${d.mismatched_mean.toFixed(3)}`]
       .forEach((x, k) => tr.append(el("td", k === 4 ? { class: "now" } : {}, x)));
+    if (d.model !== last && last !== null) tr.classList.add("group");
+    last = d.model;
     tb.append(tr);
   }
   t.append(tb);

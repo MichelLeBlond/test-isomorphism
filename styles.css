@@ -116,3 +116,15 @@ td.rho:has(.chance-note) { height: 38px; width: 62px; }
 .verdict h2 { font-size: 1.15rem; }
 .verdict ul { padding-left: 20px; margin: 8px 0; }
 .verdict li { margin: 6px 0; }
+table.direct.compact { width: auto; }
+table.direct.compact th, table.direct.compact td { padding: 3px 10px; white-space: nowrap; }
+table.direct.compact tr.chance-row td { font-style: italic; color: var(--ink-2); background: transparent; border-bottom: 1px solid var(--axis); }
+table.direct.compact tr.group td { border-top: 1px solid var(--grid); }
+ul.keys { margin: 0 0 10px; padding-left: 18px; }
+ul.keys li { margin: 2px 0; }
+.verdict h3 { font-size: 0.95rem; margin: 14px 0 4px; }
+table.readouts { border-collapse: collapse; font-size: 0.85rem; margin-top: 4px; }
+table.readouts th, table.readouts td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--grid); }
+table.readouts td:first-child { font-weight: 600; white-space: nowrap; }
+table.readouts td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.readouts .muted { font-weight: 400; font-size: 0.78rem; }
