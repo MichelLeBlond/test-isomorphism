@@ -109,3 +109,10 @@ details[open] summary::before { content: "▾ "; }
 #method { max-width: 860px; font-size: 0.92rem; }
 #method dt { font-weight: 600; margin-top: 10px; }
 #method dd { margin: 2px 0 0 0; color: var(--ink-2); }
+.chance-note { display: block; font-size: 0.62rem; opacity: 0.75; font-weight: 400; }
+td.rho:has(.chance-note) { height: 38px; width: 62px; }
+.chance-line { font-size: 0.8rem; color: var(--ink-2); margin: 6px 0 0; }
+.verdict { max-width: 980px; margin-top: 12px; border-left: 4px solid var(--accent); }
+.verdict h2 { font-size: 1.15rem; }
+.verdict ul { padding-left: 20px; margin: 8px 0; }
+.verdict li { margin: 6px 0; }

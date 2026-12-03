@@ -18,6 +18,29 @@
   </div>
   <p class="muted">Move the table and the small object, or switch the object. Every number on this page was computed ahead of time
     from real models. Nothing is simulated.</p>
+
+  <section class="card verdict">
+    <h2>Result: Claim B stands, strongly</h2>
+    <p>Two large models that read both images and text (Gemma 4 31B and Qwen3.8 27B) were each read in two ways: averaged over the
+      input, and at the point where the model starts answering "Describe the layout of this room." That gives four readouts, every one
+      tested on 207 arrangements. Chance is 0 for agreement scores, and place 104 of 207 (first 0.5% of the time) for finding a match.</p>
+    <ul>
+      <li><b>Head-on, nothing matches.</b> Given a scan, no readout can pick out its own description: the match is found first 0–1% of
+        the time and lands on average at place 101–104, which is chance. Matching and non-matching pairs score the same similarity.</li>
+      <li><b>Not even the shape matches, beyond what the raw inputs already share.</b> Scan vs English structural agreement is −0.04 to
+        0.09 across the four readouts. Raw pixels against raw characters, with no model at all, give 0.10. English vs Klingon, inside the
+        same model, is −0.02 to 0.02: chance.</li>
+      <li><b>Why: the two sides track different things.</b> Every model's scan vectors follow the room (0.39 to 0.51 against the true
+        differences). Its description vectors don't (0.02 to 0.05). They follow the wording instead: 0.48 to 0.75 against raw character
+        counts. Asking the model to "describe the layout" didn't change this.</li>
+      <li><b>The one way to make them agree was to put numbers in the text.</b> An earlier version of this test described the lamp in
+        metres ("5.0 meters from the north wall"). There, scan and English agreed at 0.34 to 0.53. Once the descriptions became the way
+        people talk, that agreement went away. The shared structure came from shared notation, not from a shared room.</li>
+    </ul>
+    <p class="muted small">Limits: two models, one room, template-written descriptions, rendered rather than real scans, and Klingon
+      grammar unverified. A model trained specifically to match room images to room descriptions would be an explicit mapping layer,
+      which is what Claim B says is required.</p>
+  </section>
 </header>
 
 <main>
@@ -33,8 +56,10 @@
         </span>
       </div>
       <svg id="room" viewBox="-40 -40 680 680" role="img" aria-label="Floor plan: drag the table or the small object"></svg>
-      <p class="muted small">Fixed: bed, door, window. Drag the table between its four places, and the small object between free spots.
-        A chair's facing comes with its spot. 207 arrangements in all, each one run through every model.</p>
+      <p class="small"><b>Click or drag the table or the small object to move it.</b> The table snaps to one of four places, the small
+        object to the nearest free spot (the dots). Use the buttons above to swap lamp, plant and chair.</p>
+      <p class="muted small">The bed, door and window are fixed. A chair's facing comes with its spot. 207 arrangements in all,
+        each one run through every model.</p>
     </div>
 
     <div class="card">
@@ -65,17 +90,22 @@
       <p class="muted">Each small map is the room's 5 × 5 grid of spots, with the table and object kind held as they are now.
         A cell's shade shows how close that arrangement's vector is to the current one (outlined). Darker means closer, scaled within
         each map. Empty cells are covered by furniture. If two maps share a shape, those two perspectives agree on which arrangements are
-        near which. That's the <a href="#how">structural test</a>, scored over all 207 arrangements in the tables below.</p>
+        near which. That's the <a href="#how">structural test</a>.</p>
       <div id="maps"></div>
       <div class="ramp-legend"><span>farther</span><i></i><span>closer</span></div>
+      <p class="chance-line">Numbers under each map are for the current arrangement only, and change as you move things. <b>vs room</b>:
+        does this perspective rank the other 206 arrangements, nearest to farthest, the way the real room does? <b>vs scan</b>: does
+        this description rank them the way the same model's scan does? 1 = same order, 0 = unrelated.
+        <b>Chance: 0 ± <span id="map-chance"></span></b>, so anything inside that is noise.</p>
     </div>
 
     <div class="card">
       <h2>Structural agreement, all arrangements</h2>
       <p class="muted">Spearman ρ between two perspectives' distance patterns across all 21,321 pairs of arrangements.
-        1 = same shape, 0 = unrelated. Grey cells sit inside the range shuffled data produces by chance (95%, 1,000 shuffles).
-        Hover a cell for details.</p>
+        1 = same shape, 0 = unrelated. Hover a cell for details.</p>
       <div id="struct"></div>
+      <p class="chance-line"><b>Chance: 0, give or take about <span id="struct-chance"></span></b> (95% of 1,000 shuffles). Grey
+        cells are inside their chance range: no detectable shared structure.</p>
     </div>
 
     <div class="card">
@@ -84,12 +114,20 @@
         object's spot (and a chair's facing) differs. <b>What only</b>: same table place and same spot, so only the kind of object differs.
         This separates agreement about concepts (lamp vs plant) from agreement about positions.</p>
       <div id="split"></div>
+      <p class="chance-line"><b>Chance is 0.</b> Each cell shows its own chance range: the subsets have fewer pairs, so their ranges are
+        wider. Grey = inside it.</p>
     </div>
 
     <div class="card">
-      <h2>Direct comparison, only inside one model</h2>
-      <p class="muted">Vectors can be compared head-on only when they come from the same model. Between different models the axes mean
-        unrelated things. Here: is the matching input (same arrangement) closer than all the others? Chance: <span id="chance"></span>.</p>
+      <h2>Direct comparison: can the model find the match?</h2>
+      <p class="muted">This is the plainest form of Claim A. Inside one model, every vector uses the same axes, so they can be compared
+        head-on. Take the scan of the current arrangement. Line up all <span class="n-scenes"></span> English descriptions by how close
+        their vectors are to the scan's vector. If the scan and its own description really ended up "similar", the matching description
+        would be at the front of the line: place 1.</p>
+      <p class="muted">If the vectors carry nothing shared, the match lands anywhere in the line: on average at place
+        <b><span class="chance-rank"></span></b>, and first only <b><span class="chance-first"></span></b> of the time. Those are the
+        chance values. The last column shows why: the average similarity of matching pairs is the same as for non-matching pairs.
+        This test isn't possible between two different models, whose axes mean unrelated things.</p>
       <div id="direct"></div>
     </div>
   </section>
@@ -158,7 +196,7 @@
       <h3>Large models: which layer?</h3>
       <p>A large model has a vector at every layer. The page uses the middle layer (50% depth), chosen before looking at the
         results because middle layers usually carry the most meaning. This table shows the other depths, so you can see how much that
-        choice matters. Values are Spearman ρ over all arrangements.</p>
+        choice matters. Values are Spearman ρ over all arrangements. Chance is 0, give or take about 0.05.</p>
       <div id="sweep" class="scroll"></div>
 
       <h3>The inputs</h3>

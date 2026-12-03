@@ -207,8 +207,32 @@ function drawMaps() {
       c.rect.setAttribute("fill", c.j === i ? rampColor(1) : rampColor(hi === lo ? 0.5 : 1 - (v - lo) / (hi - lo)));
     }
     m.sel.setAttribute("x", R.room.grid.indexOf(s.x) + 0.1); m.sel.setAttribute("y", R.room.grid.indexOf(s.y) + 0.1);
-    m.caption.textContent = sid === "truth" ? "" : `ρ vs room ${structural(sid, "truth").rho.toFixed(2)}`;
+    if (sid === "truth") { m.caption.textContent = ""; continue; }
+    // scores for this arrangement: does this perspective order all other arrangements (near to far) the way the room does,
+    // and, for a description, the way the same model's scan does?
+    const row = rowFrom(sid, i), parts = [`vs room ${spearman(row, rowFrom("truth", i)).toFixed(2)}`];
+    const sp = space(sid);
+    if (sp.perspective !== "scan") parts.push(`vs scan ${spearman(row, rowFrom(`${sp.model}/scan`, i)).toFixed(2)}`);
+    m.caption.textContent = parts.join(" · ");
   }
+  $("#map-chance").textContent = `${(1.96 / Math.sqrt(N - 2)).toFixed(2)}`;
+}
+function rowFrom(sid, i) { return R.scenes.map((_, k) => k).filter((k) => k !== i).map((k) => dist(sid, i, k)); }
+function ranks(v) {
+  const idx = v.map((x, k) => [x, k]).sort((a, b) => a[0] - b[0]), r = new Array(v.length);
+  for (let a = 0; a < idx.length;) {
+    let b = a; while (b + 1 < idx.length && idx[b + 1][0] === idx[a][0]) b++;
+    for (let k = a; k <= b; k++) r[idx[k][1]] = (a + b) / 2;
+    a = b + 1;
+  }
+  return r;
+}
+function spearman(a, b) {
+  const ra = ranks(a), rb = ranks(b), n = a.length;
+  const ma = ra.reduce((x, y) => x + y) / n, mb = rb.reduce((x, y) => x + y) / n;
+  let sab = 0, saa = 0, sbb = 0;
+  for (let k = 0; k < n; k++) { const x = ra[k] - ma, y = rb[k] - mb; sab += x * y; saa += x * x; sbb += y * y; }
+  return saa && sbb ? sab / Math.sqrt(saa * sbb) : 0;
 }
 function cellTip(ev, sid, j) {
   if (j === undefined) return showTip(ev, "Covered by furniture or the doorway: no scene here.");
@@ -229,9 +253,11 @@ function rhoColor(s) {
   const t = Math.min(1, s.rho);
   return { bg: rampColor(t), fg: (dark() ? t < 0.55 : t > 0.45) ? "#fff" : "#0b0b0b" };
 }
-function rhoCell(s, onEnter) {
+const halfChance = (s) => Math.max(Math.abs(s.null_lo), Math.abs(s.null_hi));
+function rhoCell(s, onEnter, showChance = false) {
   const col = rhoColor(s);
   const td = el("td", { class: "rho" + (col ? "" : " chance") }, s.rho.toFixed(2));
+  if (showChance) td.append(el("span", { class: "chance-note" }, `chance ±${halfChance(s).toFixed(2)}`));
   if (col) { td.style.background = col.bg; td.style.color = col.fg; }
   td.addEventListener("pointerenter", (ev) => { onEnter?.(); showTip(ev, td.__tip); });
   td.addEventListener("pointermove", moveTip);
@@ -258,6 +284,7 @@ function drawStructural() {
     t.append(tr);
   });
   const box = $("#struct"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
+  $("#struct-chance").textContent = `±${Math.max(...Object.values(R.structural).map(halfChance)).toFixed(2)}`;
 }
 
 // ---------------------------------------------------------------- what vs where
@@ -273,7 +300,7 @@ function drawSplit() {
       const tr = el("tr");
       tr.append(el("td", {}, k === 0 ? modelName(model) : ""),
                 el("td", {}, `${R.perspective_label[a]} vs ${R.perspective_label[b]}`.replace(/ \((romanized|pIqaD script)\)/g, "")));
-      ["all", "where", "what"].forEach((sub) => tr.append(rhoCell(r[sub])));
+      ["all", "where", "what"].forEach((sub) => tr.append(rhoCell(r[sub], null, true)));
       tb.append(tr);
     });
   }
@@ -285,20 +312,26 @@ function drawSplit() {
 function drawDirect() {
   const vis = new Set(visibleSpaces());
   const rows = R.shared.filter((d) => vis.has(`${d.model}/${d.a}`) && vis.has(`${d.model}/${d.b}`));
+  const chanceRank = ((N + 1) / 2).toFixed(0), chanceFirst = (100 / N).toFixed(1);
   const t = el("table", { class: "direct" }), h = el("tr");
-  ["Model", "Comparison", "Matched (avg cos)", "Mismatched (avg cos)", "Matching input is nearest", "Avg rank of match", "Rank here"].forEach((x) => h.append(el("th", {}, x)));
+  ["Model", "Given … find the matching …", `Found it first (chance ${chanceFirst}%)`,
+   `Average place of the match (1 = best, chance ${chanceRank})`, `Place for this arrangement (of ${N})`,
+   "Average similarity: matching vs non-matching pairs"].forEach((x) => h.append(el("th", {}, x)));
   const thead = el("thead"); thead.append(h); t.append(thead);
   const tb = el("tbody");
   for (const d of rows) {
     const tr = el("tr");
-    [modelName(d.model), `${R.perspective_label[d.a]} ↔ ${R.perspective_label[d.b]}`.replace(/ \((romanized|pIqaD script)\)/g, ""),
-     d.matched_mean.toFixed(3), d.mismatched_mean.toFixed(3), `${(d.top1 * 100).toFixed(1)}%`, d.mean_rank.toFixed(1), `${d.ranks[state.idx]} of ${N}`]
-      .forEach((x, k) => tr.append(el("td", k === 6 ? { class: "now" } : {}, x)));
+    const name = (p) => R.perspective_label[p].replace(/ \((romanized|pIqaD script)\)/g, "");
+    [modelName(d.model), `${name(d.a)} → ${name(d.b)}`, `${(d.top1 * 100).toFixed(1)}%`, d.mean_rank.toFixed(0),
+     String(d.ranks[state.idx]), `${d.matched_mean.toFixed(3)} vs ${d.mismatched_mean.toFixed(3)}`]
+      .forEach((x, k) => tr.append(el("td", k === 4 ? { class: "now" } : {}, x)));
     tb.append(tr);
   }
   t.append(tb);
   const box = $("#direct"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
-  $("#chance").textContent = `nearest 1 time in ${N} (${(100 / N).toFixed(1)}%), average rank ${((N + 1) / 2).toFixed(0)}`;
+  document.querySelectorAll(".n-scenes").forEach((e) => (e.textContent = N));
+  document.querySelectorAll(".chance-first").forEach((e) => (e.textContent = `${chanceFirst}%`));
+  document.querySelectorAll(".chance-rank").forEach((e) => (e.textContent = chanceRank));
 }
 
 // ---------------------------------------------------------------- layer sweep (method drawer)
