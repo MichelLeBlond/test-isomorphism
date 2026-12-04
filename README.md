@@ -16,9 +16,9 @@ The page sets out both claims, shows every number, and states what they add up t
 ## Result: Claim B stands, strongly
 
 **In this test, isomorphic input data did not produce isomorphic vector spaces.** The scan and the descriptions encode the
-same room, but the models' vectors didn't keep that shared structure. With everyday descriptions, and between English and
-Klingon, they didn't keep it at all (about chance). Even in the most charitable case, identical measurements in both, they
-kept it only partly (0.34 to 0.53). Only an explicit converter carried the isomorphism through (1.00).
+same room, but the models' vectors didn't keep that shared structure. With everyday descriptions, scan and description
+agreed at −0.04 to 0.09, and English and Klingon at −0.02 to 0.02, where 0 is chance and 1 is full agreement. Even with
+identical measurements in both, the structure was only partly kept, and only an explicit converter carried it through.
 
 1. **With everyday descriptions, agreement falls to chance.** This is the main test: the room described the way people
    talk, without quantitative precision:
