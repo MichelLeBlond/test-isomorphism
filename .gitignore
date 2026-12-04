@@ -6,3 +6,4 @@ data/embeddings/
 .claude/settings.local.json
 data/embeddings_large/
 .venv-vlm/
+.claude/
