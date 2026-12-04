@@ -4,32 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One room, three descriptions: do the vectors agree?</title>
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <header>
   <h1>One room, three descriptions: do the vectors agree?</h1>
   <p class="lede">A furnished room is given three ways: a top-down <b>scan</b>, an <b>English</b> description and a
     <b>Klingon</b> description. The descriptions are worded the way people talk about rooms, with no measurements.
-    AI models turn each input into a vectors. The question is whether those vectors agree.</p>
+    AI models turn each input into a vector (a long list of numbers). The question is whether those vectors agree.</p>
   <div class="claims">
-    <div><b>Claim A.</b></br>A scan and a description of the same room come from the same source, so their vectors should show similarity.<br><br>If true this supports the idea of some underlying platonic space detectible in all of its instances.</div>
-    <div><b>Claim B.</b></br>The inputs are different data. Without an explicit mapping layer, the vectors will not line up.<br><br>If true this supports the idea that either there is no such platonic space, or that it is inaccessible to LLMs.</div>
+    <div><b>Claim A.</b><br>A scan and a description of the same room come from the same source, so their vectors should show similarity.<br><br>If true this supports the idea of some underlying platonic space detectable in all of its instances.</div>
+    <div><b>Claim B.</b><br>The inputs are different data. Without an explicit mapping layer, the vectors will not line up.<br><br>If true this supports the idea that either there is no such platonic space, or that it is inaccessible to LLMs.</div>
   </div>
   <section class="card verdict">
     <h2>Result: Claim B stands, strongly</h2>
-    <p><b>Narrative and vision vectors show no greater similarity than that from chance.  Even when given the same data but in different notion, similarity is insufficient to support Claim A.</b></p>
+    <p><b>In this test, scan and narrative vectors were no more alike than chance, or than the raw pixels and letters already are
+      before any AI. Even given the same data in a different notation, the similarity was too weak to support Claim A.</b></p>
     <ol class="findings">
-      <li><b>Even identical data falls well short.</b> In an earlier version, the vision and narrative carried identical data in different notation --
-        (-6, 2) vs "six units south, 2 units east" -- which should heavily bias results to Claim A, where full agreement is measured as
-        1.0. A hand-written converter that read the numbers from both did reach 1.00 yet The models reached only 0.34 (Gemma) to 0.53 (Qwen).
-        Each captured part of the positions, the scan through its pixels and the text through its digit strings, and those partial
-        pictures only partly overlap, but not enough to support Claim A.</li>
-      <li><b>With everyday narrative descriptions, agreement falls to chance.</b> When the same rooms are described the way people talk, without
-        qualitative precision, agreement drops to −0.04 to 0.09. That is inside or just outside the chance range, and never above the 0.10 that raw
-        pixels and raw letters share with no AI at all.</li>
-      </ol>
-    <p>Put another way: Given a scan, the models find its own description no more often than by drawing from a hat.</p>
+      <li><b>Even identical data falls well short.</b> In an earlier version, the scan and the descriptions carried the same data in
+        different notation:
+        <div class="example">
+          <figure><img src="data/examples/measured-scan.png" width="96" height="96" alt="Floor plan with a lamp near the south-east corner"><figcaption>Scan</figcaption></figure>
+          <dl>
+            <dt>English</dt><dd>"A lamp 5.0 meters from the north wall and 1.0 meters from the east wall."</dd>
+            <dt>Klingon</dt><dd>"tlham tlhoy'vo' wa'maH loS DoD loS 'uj Hop wovmoHwI'. chan tlhoy'vo' cha' DoD Hut 'uj Hop."
+              <span class="muted">(14.4 and 2.9 'uj: the same 5.0 m and 1.0 m in Klingon units)</span></dd>
+          </dl>
+        </div>
+        That should bias the results toward Claim A. Full agreement is 1.0, and a simple hand-written converter that read the numbers
+        from all three reached 1.00. The models reached only 0.34 (Gemma) and 0.53 (Qwen). Each picked up part of the lamp's
+        position, the scan from where the pixels sit and the text from its digits, and those parts only partly overlap. That isn't
+        enough to support Claim A.</li>
+      <li><b>With everyday descriptions, agreement falls to chance.</b> The same kind of room, with a lamp in the same corner,
+        described the way people talk, without quantitative precision:
+        <div class="example">
+          <figure><img src="data/examples/everyday-scan.png" width="96" height="96" alt="Floor plan with bed, table and a lamp in the south-east corner"><figcaption>Scan</figcaption></figure>
+          <dl>
+            <dt>English</dt><dd>"The bed is against the north wall, on the west side. In the south-east corner there is a floor lamp. The
+              table stands in the middle of the room."</dd>
+            <dt>Klingon</dt><dd>"tlham tlhoy' retlhDaq QongDaq tu'lu'. lojmIt tlhoy' chan tlhoy' je retlhDaq wovmoHwI' tu'lu'. QongDaq Hop
+              wovmoHwI'. pa' botlhDaq raS tu'lu'." <span class="muted">(By the north wall, a bed. By the door wall and east wall, a lamp.
+              The lamp is far from the bed. In the middle of the room, a table.)</span></dd>
+          </dl>
+        </div>
+        Agreement drops to −0.04 to 0.09: inside or just outside the chance range, and never above the 0.10 that raw pixels and letters
+        share with no AI at all.</li>
+    </ol>
+    <p><b>In every version, including the one with identical data, a model given a scan finds its own description no more often than
+      by drawing from a hat.</b></p>
     <p>Why: inside each model, the picture's vector follows the room's layout and the description's vector follows its wording. The
       two never meet unless something translates one into the other, which is what Claim B predicts. It holds strongly because two
       different models, read two different ways, over 207 arrangements, all give the same answer.</p>

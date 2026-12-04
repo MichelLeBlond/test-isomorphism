@@ -4,24 +4,46 @@ A static simulator for one question. If a room is given three ways (a scan, an E
 description), do the vectors that AI models produce from those inputs agree?
 
 - **Claim A:** a scan and a description of the same room come from the same source, so their vectors should show similarity.
+  If true, this supports the idea of some underlying platonic space detectable in all of its instances.
 - **Claim B:** the inputs are different data. Without an explicit mapping layer, the vectors will not line up.
+  If true, this supports the idea that either there is no such platonic space, or that it is inaccessible to LLMs.
 
 The page sets out both claims, shows every number, and states what they add up to.
 
 ## Result: Claim B stands, strongly
 
-In this test, the models related a picture and a description only through shared surface notation, never through the
-room itself.
+**In this test, scan and narrative vectors were no more alike than chance, or than the raw pixels and letters already are
+before any AI. Even given the same data in a different notation, the similarity was too weak to support Claim A.**
 
-1. **Even identical data falls well short.** In an earlier version, the description carried the same measurements as the
-   scan ("5.0 meters from the north wall"): the same data in a different notation. If the models related the two,
-   agreement would be close to 1.0. A hand-written converter that read the numbers from both did reach 1.00. The models
-   reached only 0.34 to 0.53. Each captured part of the positions, the scan through its pixels and the text through its
-   digit strings, and those partial pictures only partly overlap. That isn't enough to support Claim A.
-2. **With everyday descriptions, agreement falls to chance.** When the same rooms are described the way people talk,
-   without numbers, agreement drops to −0.04 to 0.09. That is inside or just outside the chance range, and never above the
-   0.10 that raw pixels and raw letters share with no AI at all. Given a scan, the models find its own description no more
-   often than by drawing from a hat.
+1. **Even identical data falls well short.** In an earlier version, the scan and the descriptions carried the same data in
+   different notation:
+
+   <img src="data/examples/measured-scan.png" width="96" alt="Floor plan with a lamp near the south-east corner">
+
+   - English: "A lamp 5.0 meters from the north wall and 1.0 meters from the east wall."
+   - Klingon: "tlham tlhoy'vo' wa'maH loS DoD loS 'uj Hop wovmoHwI'. chan tlhoy'vo' cha' DoD Hut 'uj Hop."
+     (14.4 and 2.9 'uj: the same 5.0 m and 1.0 m in Klingon units)
+
+   That should bias the results toward Claim A. Full agreement is 1.0, and a simple hand-written converter that read the
+   numbers from all three reached 1.00. The models reached only 0.34 (Gemma) and 0.53 (Qwen). Each picked up part of the
+   lamp's position, the scan from where the pixels sit and the text from its digits, and those parts only partly overlap.
+   That isn't enough to support Claim A.
+2. **With everyday descriptions, agreement falls to chance.** The same kind of room, with a lamp in the same corner,
+   described the way people talk, without quantitative precision:
+
+   <img src="data/examples/everyday-scan.png" width="96" alt="Floor plan with bed, table and a lamp in the south-east corner">
+
+   - English: "The bed is against the north wall, on the west side. In the south-east corner there is a floor lamp. The
+     table stands in the middle of the room."
+   - Klingon: "tlham tlhoy' retlhDaq QongDaq tu'lu'. lojmIt tlhoy' chan tlhoy' je retlhDaq wovmoHwI' tu'lu'. QongDaq Hop
+     wovmoHwI'. pa' botlhDaq raS tu'lu'." (By the north wall, a bed. By the door wall and east wall, a lamp. The lamp is
+     far from the bed. In the middle of the room, a table.)
+
+   Agreement drops to −0.04 to 0.09: inside or just outside the chance range, and never above the 0.10 that raw pixels
+   and letters share with no AI at all.
+
+**In every version, including the one with identical data, a model given a scan finds its own description no more often
+than by drawing from a hat.**
 
 Why: inside each model, the picture's vector follows the room's layout and the description's vector follows its wording.
 The two never meet unless something translates one into the other, which is what Claim B predicts. It holds strongly

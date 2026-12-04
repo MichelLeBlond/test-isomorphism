@@ -130,3 +130,11 @@ table.readouts td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabu
 table.readouts .muted { font-weight: 400; font-size: 0.78rem; }
 ol.findings { padding-left: 20px; margin: 6px 0; }
 ol.findings li { margin: 6px 0; }
+.example { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; padding: 8px 10px; background: var(--page);
+  border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; }
+.example figure { margin: 0; text-align: center; font-size: 0.75rem; color: var(--ink-2); flex: 0 0 96px; }
+.example img { border: 1px solid var(--border); border-radius: 4px; display: block; }
+.example dl { margin: 0; flex: 1; min-width: 0; }
+.example dt { font-size: 0.72rem; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.03em; }
+.example dd { margin: 0 0 6px; overflow-wrap: anywhere; }
+.example .muted { display: block; font-size: 0.78rem; }
