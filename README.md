@@ -3,17 +3,22 @@
 A static simulator for one question. If a room is given three ways (a scan, an English description and a Klingon
 description), do the vectors that AI models produce from those inputs agree?
 
-- **Claim A:** a scan and a description of the same room come from the same source, so their vectors should show similarity.
-  If true, this supports the idea of some underlying platonic space detectable in all of its instances.
-- **Claim B:** the inputs are different data. Without an explicit mapping layer, the vectors will not line up.
+- **Claim A:** a scan and a description of the same room are isomorphic: they encode the same arrangement. So a model's
+  vectors for them should be isomorphic too, preserving the same structure, with no explicit mapping needed.
+  If true, this supports a shared underlying representation (a "platonic" space) that different inputs about the same
+  thing converge on.
+- **Claim B:** isomorphic inputs don't produce isomorphic vectors on their own. The shared structure appears in the vectors
+  only where a mapping layer, built or trained, preserves it.
   If true, this supports the idea that either there is no such platonic space, or that it is inaccessible to LLMs.
 
 The page sets out both claims, shows every number, and states what they add up to.
 
 ## Result: Claim B stands, strongly
 
-**In this test, scan and narrative vectors were no more alike than chance, or than the raw pixels and letters already are
-before any AI. Even given the same data in a different notation, the similarity was too weak to support Claim A.**
+**In this test, isomorphic input data did not produce isomorphic vector spaces.** The scan and the descriptions encode the
+same room, but the models' vectors didn't keep that shared structure. With identical measurements they kept it only partly
+(0.34 to 0.53). With everyday descriptions, and between English and Klingon, they didn't keep it at all (about chance).
+Only an explicit converter carried the isomorphism through (1.00).
 
 1. **Even identical data falls well short.** In an earlier version, the scan and the descriptions carried the same data in
    different notation:
@@ -41,6 +46,11 @@ before any AI. Even given the same data in a different notation, the similarity 
 
    Agreement drops to −0.04 to 0.09: inside or just outside the chance range, and never above the 0.10 that raw pixels
    and letters share with no AI at all.
+3. **Not even the concept showed up as shared.** Put a lamp, a plant or a chair in the same spot, so that only the *kind*
+   of object changes, and ask whether the scan and the description agree on which objects are alike. In all four
+   readouts, scan vs English, Klingon or pIqaD stays between −0.05 and 0.05, inside chance for every comparison. (Chance
+   is wider here, about ±0.14, because only 207 pairs differ in just the object.) Both models were trained on pictures and
+   words together, yet their vectors showed no shared "lamp".
 
 **In every version, including the one with identical data, a model given a scan finds its own description no more often
 than by drawing from a hat.**
@@ -54,7 +64,7 @@ answer.
 
 - **Agreement** (0 to 1) asks whether two perspectives agree on which arrangements are alike and which are different.
   1 means they agree completely. 0 means they agree no more than if the arrangements were shuffled and paired at random.
-  That makes 0 the "chance" level, and here anything within about 0.05 of 0 can't be told apart from it. For scale:
+  That makes 0 the "chance" level, and here anything within about 0.05 of 0 can't be told apart from it (about 0.14 for the lamp-vs-plant test, which has fewer pairs). For scale:
   identical data converted by hand gives 1.00, and the models given identical data reached 0.34 to 0.53.
 - **Finding the match**: show a model one scan and all 207 descriptions, and see whether the right description comes out
   closest. Pulling one out of a hat would get it right about 1 time in 207, and on average the right one would rank around
@@ -66,6 +76,7 @@ answer.
 |---|---|---|---|
 | No model (raw pixels vs raw letters) | How alike are a picture and a description before any AI is involved? | Agreement 0.10 | The bar a model has to beat |
 | Same data, different notation (earlier run: "5.0 meters from the north wall") | When the description carries exactly the same measurements as the scan, do the models relate them? | Agreement 0.34 to 0.53 (identical data converted by hand: 1.00) | Only partly. Even with identical data, the models capture just part of it on each side: not enough for Claim A |
+| Same spot, different object (lamp vs plant vs chair) | Is the concept shared: do the scan and the description agree on which objects are alike? | Agreement −0.05 to 0.05 (chance about ±0.14) | No sign of it. Not even the identity of the object lines up between picture and words |
 | Models reading normally (Gemma, Qwen) | Do a scan and a description of the same room land in matching places? | Agreement 0.07 to 0.09; matches at the hat's rate | No. Agreement falls to about chance, below the no-AI bar. The scan's vector tracks the room, the description's tracks its wording |
 | Models asked to describe the layout (Gemma, Qwen) | Claim A's best chance: does pointing the model at the layout help? | Agreement −0.04 to 0.05; matches at the hat's rate | No change |
 | English vs Klingon (inside each model) | Do two languages describing the same room meet inside one model? | Agreement −0.02 to 0.02 | No. Same facts, different words, unrelated vectors |
