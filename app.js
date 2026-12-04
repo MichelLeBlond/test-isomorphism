@@ -35,6 +35,30 @@ const label = (sid) => (sid === "truth" ? "Room (true difference)" : `${modelNam
 const structural = (a, b) => R.structural[`${a}|${b}`] || R.structural[`${b}|${a}`];
 const isChance = (s) => s.rho >= s.null_lo && s.rho <= s.null_hi;
 const cur = () => R.scenes[state.idx];
+const SHORT = { raw: "No model", "gemma4-31b": "Gemma", "gemma4-31b-prompted": "Gemma · layout", "qwen3.8-27b": "Qwen",
+                "qwen3.8-27b-prompted": "Qwen · layout" };
+const shortName = (id) => SHORT[id] || modelName(id);
+const plainP = (p) => R.perspective_label[p].replace(/ \((romanized|pIqaD script)\)/g, "");
+const pct = (x) => `${(x * 100).toFixed(0)}%`;
+function table(cls, head, rows) { // rows: arrays of cells; a cell is text or {text, cls, title}
+  const t = el("table", { class: cls }), h = el("tr");
+  head.forEach((x) => h.append(el("th", {}, x)));
+  const thead = el("thead"); thead.append(h); t.append(thead);
+  const tb = el("tbody");
+  for (const r of rows) {
+    const tr = el("tr", r.cls ? { class: r.cls } : {});
+    for (const c of r.cells) {
+      const o = typeof c === "object" && c !== null ? c : { text: c };
+      const td = el("td", o.cls ? { class: o.cls } : {}, o.text ?? "");
+      if (o.title) td.title = o.title;
+      tr.append(td);
+    }
+    tb.append(tr);
+  }
+  t.append(tb);
+  const sc = el("div", { class: "scroll" }); sc.append(t);
+  return sc;
+}
 const key = (s) => `${s.table}|${s.type}|${s.x}|${s.y}`;
 let INDEX;
 function describe(i) {
@@ -308,35 +332,100 @@ function drawSplit() {
   const box = $("#split"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
 }
 
+// ---------------------------------------------------------------- main comparison
+function pairStat(model, a, b) {
+  const row = (R.split[model] || []).find((r) => r.pair === `${a}|${b}`);
+  return row ? row.all : null;
+}
+function statCells(st) {
+  if (!st) return ["–", "–"];
+  const sig = (p) => (p <= 0.05 ? "" : "chance");
+  return [{ text: st.rho.toFixed(2), cls: sig(st.p), title: `ρ = ${st.rho.toFixed(3)}, p = ${st.p} (chance range ${st.null_lo} to ${st.null_hi})` },
+          { text: st.mknn.toFixed(2), cls: sig(st.mknn_p),
+            title: `mutual 10-NN = ${st.mknn.toFixed(3)}, p = ${st.mknn_p} (chance range ${st.mknn_null_lo} to ${st.mknn_null_hi})` }];
+}
+function mainRows(source, ceiling, n) {
+  const pairs = [["scan", "english"], ["scan", state.script], ["english", state.script]];
+  const knnChance = (10 / (n - 1)).toFixed(2);
+  const rows = [{ cls: "chance-row", cells: ["Random pairing (chance)", ...pairs.flatMap(() => ["0.00", knnChance])] }];
+  for (const model of source.models) rows.push({ cells: [shortName(model), ...pairs.flatMap(([a, b]) => statCells(source.stat(model, a, b)))] });
+  rows.push({ cls: "ceiling-row", cells: ["Best possible with these inputs",
+    ...statCells({ rho: ceiling.english.rho, mknn: ceiling.english.mknn, p: 0, mknn_p: 0, null_lo: "", null_hi: "", mknn_null_lo: "", mknn_null_hi: "" }),
+    ...statCells({ rho: ceiling.klingon.rho, mknn: ceiling.klingon.mknn, p: 0, mknn_p: 0, null_lo: "", null_hi: "", mknn_null_lo: "", mknn_null_hi: "" }),
+    "–", "–"] });
+  const head = ["", ...pairs.flatMap(([a, b]) => [`${plainP(a)} ↔ ${plainP(b)}: ρ`, "10-NN"])];
+  return { head, rows };
+}
+function drawMain() {
+  const { head, rows } = mainRows({ models: R.models.map((m) => m.id), stat: pairStat }, R.ceiling, N);
+  const box = $("#main"); box.innerHTML = ""; box.append(table("direct compact main", head, rows));
+}
+
+// ---------------------------------------------------------------- probe
+function drawProbe() {
+  const P = R.probe, ch = R.probe_chance, ce = R.ceiling;
+  const head = ["", "Scan: position", "English: object", "table", "position", "Klingon: object", "table", "position"];
+  const k = state.script;
+  const cell = (sid, f) => (P[sid] ? (f === "position_r2" ? P[sid][f].toFixed(2) : pct(P[sid][f])) : "–");
+  const rows = [{ cls: "chance-row", cells: ["Chance", "0.00", pct(ch.type_acc), pct(ch.table_acc), "0.00", pct(ch.type_acc), pct(ch.table_acc), "0.00"] }];
+  for (const m of R.models) {
+    rows.push({ cells: [shortName(m.id), cell(`${m.id}/scan`, "position_r2"),
+      cell(`${m.id}/english`, "type_acc"), cell(`${m.id}/english`, "table_acc"), cell(`${m.id}/english`, "position_r2"),
+      cell(`${m.id}/${k}`, "type_acc"), cell(`${m.id}/${k}`, "table_acc"), cell(`${m.id}/${k}`, "position_r2")] });
+  }
+  rows.push({ cls: "ceiling-row", cells: ["Best possible with these inputs", "1.00", "100%", "100%", ce.english.position_r2.toFixed(2),
+                                          "100%", "100%", ce.klingon.position_r2.toFixed(2)] });
+  const box = $("#probe"); box.innerHTML = ""; box.append(table("direct compact", head, rows));
+}
+
 // ---------------------------------------------------------------- direct table
 function drawDirect() {
   const vis = new Set(visibleSpaces());
   const rows = R.shared.filter((d) => vis.has(`${d.model}/${d.a}`) && vis.has(`${d.model}/${d.b}`));
+  const checks = R.shared.filter((d) => d.a === "klingon" && d.b === "klingon_piqad");
   const chanceRank = ((N + 1) / 2).toFixed(0), chanceFirst = (100 / N).toFixed(1);
-  const SHORT = { "gemma4-31b": "Gemma", "gemma4-31b-prompted": "Gemma · layout", "qwen3.8-27b": "Qwen", "qwen3.8-27b-prompted": "Qwen · layout" };
-  const name = (p) => R.perspective_label[p].replace(/ \((romanized|pIqaD script)\)/g, "");
-  const t = el("table", { class: "direct compact" }), h = el("tr");
-  ["Model", "Pair", "Found first", "Avg. place", "Here", "Similarity, match / other"].forEach((x) => h.append(el("th", {}, x)));
-  const thead = el("thead"); thead.append(h); t.append(thead);
-  const tb = el("tbody");
-  const chance = el("tr", { class: "chance-row" });
-  ["Random pick", "", `${chanceFirst}%`, chanceRank, "", "equal"].forEach((x) => chance.append(el("td", {}, x)));
-  tb.append(chance);
-  let last = null;
-  for (const d of rows) {
-    const tr = el("tr");
-    [d.model === last ? "" : SHORT[d.model] || modelName(d.model), `${name(d.a)} → ${name(d.b)}`, `${(d.top1 * 100).toFixed(1)}%`,
-     d.mean_rank.toFixed(0), String(d.ranks[state.idx]), `${d.matched_mean.toFixed(3)} / ${d.mismatched_mean.toFixed(3)}`]
-      .forEach((x, k) => tr.append(el("td", k === 4 ? { class: "now" } : {}, x)));
-    if (d.model !== last && last !== null) tr.classList.add("group");
-    last = d.model;
-    tb.append(tr);
-  }
-  t.append(tb);
-  const box = $("#direct"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
+  const head = ["Model", "Pair", "Found first", "Avg. place", "Found first, rotated", "Avg. place, rotated", "Here, rotated"];
+  const out = [{ cls: "chance-row", cells: ["Random pick", "", `${chanceFirst}%`, chanceRank, `${chanceFirst}%`, chanceRank, ""] }];
+  const add = (list, label, cls) => {
+    let last = null;
+    for (const d of list) {
+      out.push({ cls: (d.model !== last && last !== null ? "group " : "") + (cls || ""),
+        cells: [d.model === last ? "" : shortName(d.model), label ? label : `${plainP(d.a)} → ${plainP(d.b)}`,
+          `${(d.top1 * 100).toFixed(1)}%`, d.mean_rank.toFixed(0), `${(d.rotation.top1 * 100).toFixed(1)}%`,
+          d.rotation.mean_rank.toFixed(0), { text: String(d.rotation.ranks[state.idx]), cls: "now" }] });
+      last = d.model;
+    }
+  };
+  add(rows);
+  add(checks, "Check: same Klingon text, two scripts", "check-row");
+  const box = $("#direct"); box.innerHTML = ""; box.append(table("direct compact", head, out));
   document.querySelectorAll(".n-scenes").forEach((e) => (e.textContent = N));
   document.querySelectorAll(".chance-first").forEach((e) => (e.textContent = `${chanceFirst}%`));
   document.querySelectorAll(".chance-rank").forEach((e) => (e.textContent = chanceRank));
+}
+
+// ---------------------------------------------------------------- identical-data version
+function drawMeasured() {
+  const box = $("#measured"), M = R.measured;
+  if (!M) { box.textContent = "Identical-data results are being re-run with the current methods."; return; }
+  const order = R.models.map((m) => m.id);
+  M.rows.sort((x, y) => order.indexOf(x.model) - order.indexOf(y.model));
+  const byModel = Object.fromEntries(M.rows.map((r) => [r.model, r]));
+  const { head, rows } = mainRows({ models: M.rows.map((r) => r.model), stat: (m, a, b) => byModel[m]?.pairs[`${a}|${b}`] }, M.ceiling, M.n);
+  box.innerHTML = "";
+  box.append(table("direct compact main", head, rows));
+  const k = state.script;
+  const prow = [{ cls: "chance-row", cells: ["Chance", "0.00", "0.00", "0.00", `${(100 / M.n).toFixed(1)}%`, M.chance_rank.toFixed(0)] }];
+  for (const r of M.rows) {
+    const rot = r.direct["scan|english"]?.rotation;
+    prow.push({ cells: [shortName(r.model), r.probe.scan.position_r2.toFixed(2), r.probe.english.position_r2.toFixed(2),
+      r.probe[k].position_r2.toFixed(2), rot ? `${(rot.top1 * 100).toFixed(1)}%` : "–", rot ? rot.mean_rank.toFixed(0) : "–"] });
+  }
+  prow.push({ cls: "ceiling-row", cells: ["Best possible with these inputs", "1.00", M.ceiling.english.position_r2.toFixed(2),
+    M.ceiling.klingon.position_r2.toFixed(2), "100%", "1"] });
+  box.append(el("h3", {}, "Is the position in the vectors, and can a rotation match scan to English?"));
+  box.append(table("direct compact", ["", "Probe: scan position", "English position", "Klingon position",
+                                      "Scan → English, rotated: found first", "Avg. place"], prow));
 }
 
 // ---------------------------------------------------------------- layer sweep (method drawer)
@@ -369,7 +458,7 @@ function select(i) {
 function setScript(s) {
   state.script = s;
   document.querySelectorAll("button[data-script]").forEach((b) => b.classList.toggle("on", b.dataset.script === s));
-  buildMaps(); drawInputs(); drawMaps(); drawStructural(); drawSplit(); drawDirect();
+  buildMaps(); drawInputs(); drawMaps(); drawStructural(); drawSplit(); drawDirect(); drawMain(); drawProbe(); drawMeasured();
 }
 
 fetch("data/results.json", { cache: "no-cache" }).then((r) => r.json()).then((data) => {
@@ -377,7 +466,7 @@ fetch("data/results.json", { cache: "no-cache" }).then((r) => r.json()).then((da
   INDEX = new Map(R.scenes.map((s, i) => [key(s), i]));
   DIST.truth = decode(R.truth);
   for (const s of R.spaces) DIST[s.id] = decode(s.dist);
-  buildRoom(); buildMaps(); drawStructural(); drawSplit(); drawSweep();
+  buildRoom(); buildMaps(); drawStructural(); drawSplit(); drawSweep(); drawMain(); drawProbe(); drawMeasured();
   drawRoom(); drawInputs(); drawMaps(); drawDirect();
   $("#reset").addEventListener("click", () => select(R.default_index));
   document.querySelectorAll("#types button").forEach((b) => b.addEventListener("click", () => {

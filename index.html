@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One room, three descriptions: do the vectors agree?</title>
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <header>
@@ -21,14 +21,15 @@
       platonic space, or that it is inaccessible to LLMs.</div>
   </div>
   <section class="card verdict">
-    <h2>Result: Claim B stands, strongly</h2>
+    <h2>Result: Claim B stands</h2>
     <p><b>In this test, isomorphic input data did not produce isomorphic vector spaces.</b> The scan and the descriptions encode the
       same room, but the models' vectors didn't keep that shared structure. With everyday descriptions, scan and description agreed at
-      −0.04 to 0.09, and English and Klingon at −0.02 to 0.02, where 0 is chance and 1 is full agreement. Even with identical
-      measurements in both, the structure was only partly kept, and only an explicit converter carried it through.</p>
+      0.04 to 0.10: no more than raw pixels and raw letters share before any AI (0.10), against 0.97 for a perfect reader of the same
+      descriptions. English and Klingon agreed at 0.00 to 0.01. Even with identical measurements in both, the structure was only partly
+      kept, and pairing a scan with its description took a fitted mapping.</p>
     <ol class="findings">
-      <li><b>With everyday descriptions, agreement falls to chance.</b> This is the main test: the room described the way people
-        talk, without quantitative precision:
+      <li><b>With everyday descriptions, agreement falls to the level of the raw inputs.</b> This is the main test: the room described
+        the way people talk, without quantitative precision:
         <div class="example">
           <figure><img src="data/examples/everyday-scan.png" width="96" height="96" alt="Floor plan with bed, table and a lamp in the south-east corner"><figcaption>Scan</figcaption></figure>
           <dl>
@@ -39,15 +40,19 @@
               The lamp is far from the bed. In the middle of the room, a table.)</span></dd>
           </dl>
         </div>
-        Agreement drops to −0.04 to 0.09: inside or just outside the chance range, and never above the 0.10 that raw pixels and letters
-        share with no AI at all.</li>
-      <li><b>Not even the concept showed up as shared.</b> Put a lamp, a plant or a chair in the same spot, so that only the
-        <em>kind</em> of object changes, and ask whether the scan and the description agree on which objects are alike. In all four
-        readouts, scan vs English, Klingon or pIqaD stays between −0.05 and 0.05, inside chance for every comparison. (Chance is wider
-        here, about ±0.14, because only 207 pairs differ in just the object.) Both models were trained on pictures and words together,
-        yet their vectors showed no shared "lamp".</li>
-      <li><b>Even the most charitable case fails: identical data.</b> To give Claim A every advantage, an earlier version had the scan and the descriptions carry the same data in
-        different notation:
+        Scan and description agree at 0.04 to 0.10 overall, and 0.07 to 0.10 on each arrangement's 10 nearest neighbours. Raw pixels
+        against raw letters, with no AI, score 0.10 and 0.11. A perfect reader of these same descriptions scores 0.97 and 0.75.
+        The descriptions leave things out but never contradict the room, and what they leave out costs almost nothing.</li>
+      <li><b>The description vectors lose where things are.</b> A decoder trained on a model's description vectors recovers which
+        object it is (97–100%) and where the table stands (95–99%), but not where the object is: R² −0.19 to 0.16, where the
+        descriptions themselves allow 0.94 and even raw letters give 0.53. The scan vectors keep the position (0.88 to 0.99). So the
+        gap isn't only in how the vectors are compared: the layout is largely missing from the description vectors.</li>
+      <li><b>Each side knows it's a lamp, but the two don't line up.</b> Put a lamp, a plant or a chair in the same spot, so that only
+        the <em>kind</em> of object changes. Scan and description vectors each identify the object almost perfectly on their own, yet
+        they don't agree on which objects are alike: all 12 scan-to-description comparisons stay inside chance (−0.02 to 0.10, with
+        chance about ±0.14 here, because only 207 pairs differ in just the object).</li>
+      <li><b>Even the most charitable case only partly works: identical data.</b> To give Claim A every advantage, an earlier version
+        had the scan and the descriptions carry the same data in different notation:
         <div class="example">
           <figure><img src="data/examples/measured-scan.png" width="96" height="96" alt="Floor plan with a lamp near the south-east corner"><figcaption>Scan</figcaption></figure>
           <dl>
@@ -56,26 +61,29 @@
               <span class="muted">(14.4 and 2.9 'uj: the same 5.0 m and 1.0 m in Klingon units)</span></dd>
           </dl>
         </div>
-        That should bias the results toward Claim A. Full agreement is 1.0, and a simple hand-written converter that read the numbers
-        from all three reached 1.00. The models reached only 0.34 (Gemma) and 0.53 (Qwen). Each picked up part of the lamp's
-        position, the scan from where the pixels sit and the text from its digits, and those parts only partly overlap. That isn't
-        enough to support Claim A.</li>
+        That should bias the results toward Claim A, and here a reader that parses the numbers matches the scan exactly (1.00). The
+        models' structures agree only partly, at 0.19 to 0.54. Head-on, they still can't pair a scan with its description. Only once a
+        rotation is fitted on the other positions does the right description come out first, 12–22% of the time (by chance: 0.8%). So
+        there is a real link, but partial, and it needs both the same numbers in each input and a fitted mapping.</li>
     </ol>
-    <p><b>In every version, including the one with identical data, a model given a scan finds its own description no more often than
-      by drawing from a hat.</b></p>
+    <p><b>Head-on, with no mapping, in every version: a model given a scan almost never picks out its own description. It comes out
+      first 0–1.4% of the time, against 0.5–0.8% by chance.</b></p>
     <p>Why: inside each model, the picture's vector follows the room's layout and the description's vector follows its wording. The
-      two never meet unless something translates one into the other, which is what Claim B predicts. It holds strongly because two
-      different models, read two different ways, over 207 arrangements, all give the same answer.</p>
+      two meet only partly, and only when the inputs share a notation and something translates one into the other, which is what
+      Claim B predicts. Two different models, each read two different ways, all give the same answer.</p>
 
     <h3>How to read the numbers</h3>
     <ul>
-      <li><b>Agreement</b> (0 to 1) asks whether two perspectives agree on which arrangements are alike and which are different.
-        <b>1</b> means they agree completely. <b>0</b> means they agree no more than if their arrangements were shuffled and paired at
-        random. That makes 0 the "chance" level, and here anything within about 0.05 of 0 can't be told apart from it (about 0.14 for the lamp-vs-plant test, which has fewer pairs). For scale:
-        identical data converted by hand gives 1.00, and the models given identical data reached 0.34 to 0.53.</li>
-      <li><b>Finding the match</b>: show a model one scan and all 207 descriptions, and see whether the right description comes out
-        closest. Pulling one out of a hat would get it right about 1 time in 207, and on average the right one would rank around
-        104th, mid-pack. The models did exactly that well, which is to say no better than the hat.</li>
+      <li><b>Agreement</b> (Spearman ρ, from −1 to 1) asks whether two perspectives agree on which arrangements are alike and which are
+        different. <b>1</b> means they agree completely, <b>0</b> that they're unrelated, as if shuffled and paired at random. Most
+        scores here are statistically real but small. What matters is where they sit between the <b>raw-input level</b> (what pixels and
+        letters share with no AI) and the <b>best possible</b> (what a perfect reader of the same inputs would reach).</li>
+      <li><b>10 nearest neighbours</b> (0 to 1) asks the same question locally: of each arrangement's 10 closest arrangements, how many
+        are the same on both sides. Random pairing gives about 0.05.</li>
+      <li><b>Finding the match</b>: show a model one scan and every description, and see whether the right description comes out
+        closest. A random pick gets it 1 time in 207 (1 in 121 in the identical-data version), with the right one landing mid-pack on
+        average. <b>Rotated</b> means a rotation was first fitted to map scan vectors onto description vectors, using every other
+        arrangement.</li>
     </ul>
 
     <h3>What each test was for, and what it showed</h3>
@@ -84,35 +92,37 @@
       <tbody>
         <tr><td>No model<br><span class="muted">raw pixels vs raw letters</span></td>
           <td>How alike are a picture and a description before any AI is involved?</td>
-          <td>Agreement 0.10</td>
+          <td>Agreement 0.10<br>10-NN 0.11</td>
           <td>The bar a model has to beat. Agreement at or below it comes from the inputs, not from any understanding.</td></tr>
+        <tr><td>Models, compared directly<br><span class="muted">Gemma, Qwen; reading normally and asked for the layout</span></td>
+          <td>Do a scan and a description of the same room land in matching places, with no mapping?</td>
+          <td>Agreement 0.04 to 0.10<br>10-NN 0.07 to 0.10<br>Best possible: 0.97 and 0.75</td>
+          <td>No. At the no-AI bar, and a small fraction of what the descriptions allow.</td></tr>
+        <tr><td>Models, with a fitted rotation<br><span class="muted">the platonic-representation allowance</span></td>
+          <td>If a rotation may line the two up, does a scan find its own description?</td>
+          <td>First 1–5% of the time<br>(chance 0.5%)<br>Same text in two scripts: 33–91%</td>
+          <td>Barely. The same method finds matches easily when the vectors do line up, so this isn't a weak method.</td></tr>
+        <tr><td>Is the room in the vectors?<br><span class="muted">a decoder per input type</span></td>
+          <td>Can the object's position be read back out of the description vectors at all?</td>
+          <td>R² −0.19 to 0.16<br>(scan vectors 0.88 to 0.99; achievable 0.94)</td>
+          <td>Mostly not. The description vectors keep what's named but lose where things are.</td></tr>
         <tr><td>Same spot, different object<br><span class="muted">lamp vs plant vs chair</span></td>
           <td>Is the concept shared: do the scan and the description agree on which objects are alike?</td>
-          <td>Agreement −0.05 to 0.05<br>(chance about ±0.14)</td>
-          <td>No sign of it. Not even the identity of the object lines up between picture and words.</td></tr>
-        <tr><td>Models reading normally<br><span class="muted">Gemma, Qwen</span></td>
-          <td>When a model that learned both pictures and language reads a scan and a description of the same room, do they land in
-            matching places?</td>
-          <td>Agreement 0.07 to 0.09.<br>Finds the match at the hat's rate.</td>
-          <td>No. Agreement falls to about chance, below the no-AI bar. The scan's vector tracks the room. The description's tracks its
-            wording.</td></tr>
-        <tr><td>Models asked to describe the layout<br><span class="muted">Gemma, Qwen</span></td>
-          <td>Claim A's best chance: if the model is pointed at the layout, does the wording stop getting in the way?</td>
-          <td>Agreement −0.04 to 0.05.<br>Finds the match at the hat's rate.</td>
-          <td>No change. Even when it's focused on the layout, the model doesn't relate the picture to the words.</td></tr>
+          <td>Agreement −0.02 to 0.10<br>(chance about ±0.14)</td>
+          <td>No sign of it, though each side identifies the object on its own.</td></tr>
         <tr><td>English vs Klingon<br><span class="muted">inside each model</span></td>
           <td>Do two languages describing the same room meet inside one model?</td>
-          <td>Agreement −0.02 to 0.02</td>
+          <td>Agreement 0.00 to 0.01</td>
           <td>No. Same facts, different words, unrelated vectors.</td></tr>
-        <tr><td>Most charitable case: same data, different notation<br><span class="muted">earlier run: "5.0 meters from the north wall"</span></td>
+        <tr><td>Most charitable case: identical data<br><span class="muted">"5.0 meters from the north wall"</span></td>
           <td>When the description carries exactly the same measurements as the scan, do the models relate them?</td>
-          <td>Agreement 0.34 to 0.53.<br>Identical data, converted by hand: 1.00.</td>
-          <td>Only partly. Even with identical data, the models capture just part of it on each side: not enough for Claim A.</td></tr>
+          <td>Agreement 0.19 to 0.54 (best possible 1.00)<br>Rotated: first 12–22% (chance 0.8%)</td>
+          <td>Partly, and only with a fitted mapping. Head-on, still no match.</td></tr>
       </tbody>
     </table></div>
     <p class="muted small">Two models were used so that a result can't be one model's quirk. They agreed in every row.</p>
-    <p class="muted small">Limits: two models, one room, template-written descriptions, rendered rather than real scans, and Klingon
-      grammar unverified. A model trained specifically to match room images to room descriptions would be an explicit mapping layer,
+    <p class="muted small">Limits: two models, both 4-bit and read at a middle layer; one room; template-written descriptions; rendered
+      rather than real scans; Klingon rare in the models' training and its grammar unverified. A model trained specifically to match room images to room descriptions would be an explicit mapping layer,
       which is what Claim B says is required.</p>
   </section>
 </header>
@@ -160,6 +170,18 @@
 
   <section class="right">
     <div class="card">
+      <h2>Main comparison: do the scan and the description share structure?</h2>
+      <p class="muted">For each pair of inputs: do they agree on which of the 207 arrangements are alike? <b>ρ</b> (Spearman, −1 to 1)
+        scores agreement across all pairs of arrangements; 0 means unrelated. <b>10-NN</b> (mutual 10 nearest neighbours, 0 to 1)
+        scores local agreement: how many of each arrangement's 10 closest arrangements are the same on both sides. Each model's vectors
+        are centred before comparing. Grey = not distinguishable from random pairing (p &gt; 0.05). Hover a number for its p-value.</p>
+      <div id="main"></div>
+      <p class="chance-line">Read each model row against two others: <b>No model</b> (raw pixels against raw letters, what the inputs
+        share before any AI) and <b>Best possible</b> (a perfect reader of these descriptions; everyday descriptions leave things out,
+        so even it can't reach 1).</p>
+    </div>
+
+    <div class="card">
       <h2>How each model sees the small object move</h2>
       <p class="muted">Each small map is the room's 5 × 5 grid of spots, with the table and object kind held as they are now.
         A cell's shade shows how close that arrangement's vector is to the current one (outlined). Darker means closer, scaled within
@@ -201,11 +223,31 @@
         <li><b>Found first</b>: how often the right description came out closest. A random pick: <span class="chance-first"></span>.</li>
         <li><b>Avg. place</b>: where the right description ranked on average (1 = always first). A random pick:
           <span class="chance-rank"></span>.</li>
-        <li><b>Here</b>: its place for the arrangement shown in the room above.</li>
-        <li><b>Similarity, match / other</b>: the model's average similarity for matching pairs against non-matching pairs. Equal
-          numbers mean it can't tell them apart.</li>
+        <li><b>Rotated</b>: the same, after fitting a rotation from scan vectors to description vectors (see below the table).</li>
+        <li><b>Here, rotated</b>: the right description's place, after rotation, for the arrangement shown in the room above.</li>
       </ul>
       <div id="direct"></div>
+      <p class="chance-line"><b>Rotated</b>: a rotation fitted to map one input's vectors onto the other's, the allowance the
+        platonic-representation idea makes. It's fitted on the other 206 arrangements, so an arrangement never helps fit its own match.
+        <b>Check</b> rows: the same Klingon text in two scripts, where the vectors should line up. They show the rotation finds a match
+        when there is one.</p>
+    </div>
+
+    <div class="card">
+      <h2>Is the room in the vectors at all?</h2>
+      <p class="muted">Separate from sharing: can the room be read back out of one input's vectors? A linear decoder is trained on
+        part of the arrangements and tested on the rest (5-fold cross-validation), once per input type, with no link between scan and
+        description. <b>Object</b> and <b>table</b>: share decoded correctly. <b>Position</b>: R² for where the small object is (1 =
+        exact, 0 = no better than guessing the average spot).</p>
+      <div id="probe"></div>
+    </div>
+
+    <div class="card">
+      <h2>Most charitable case: identical data</h2>
+      <p class="muted">The earlier version of this test, re-run with the same methods: one lamp at 121 positions, with the scan and both
+        descriptions carrying the same measurements ("A lamp 5.0 meters from the north wall and 1.0 meters from the east wall"). A
+        reader that parses the numbers matches the scan exactly, so here the best possible is 1.</p>
+      <div id="measured"></div>
     </div>
   </section>
 </main>
@@ -220,15 +262,20 @@
           5,120 for Qwen3.8 27B. Each model invents its own axes, so the 37th number means something different in every
           model. Even the same model retrained with a different random seed would give unrelated-looking numbers.</dd>
 
-        <dt>Cosine distance</dt>
-        <dd>How far apart two vectors from the <em>same</em> model point: 0 = same direction, 1 = unrelated, 2 = opposite.</dd>
+        <dt>Centring, then cosine distance</dt>
+        <dd>Inside a large model almost all vectors point in nearly the same direction, so the differences between scenes are a tiny
+          residual on top of one big shared component. So each input type's vectors are centred first: the average vector over all
+          arrangements is subtracted. Then cosine distance measures how far apart two vectors point: 0 = same direction, 1 = unrelated,
+          2 = opposite.</dd>
 
         <dt>Structural test ("station to cathedral")</dt>
         <dd>Two maps of one city, at different scales, rotated, labelled in different languages, can't be laid on top of each
           other. You can still check whether the distance from the station to the cathedral is proportionally the same on both.
           Here every perspective is asked how far apart it places each pair of arrangements. If two perspectives' distances rise
           and fall together (Spearman ρ near 1), they share structure, even though their vectors can't be compared directly. Each
-          model is compared only with itself. Nothing is translated between them.</dd>
+          model is compared only with itself. Nothing is translated between them. A global ranking like this is weighted towards
+          pairs that are far apart, so the page also scores local structure: <b>mutual 10 nearest neighbours</b>, the share of each
+          arrangement's 10 closest arrangements that are the same on both sides.</dd>
 
         <dt>Chance range</dt>
         <dd>The tester knows which scan goes with which description, and that pairing is used only for grading. To show what the
@@ -239,12 +286,20 @@
         <dt>Direct test</dt>
         <dd>Possible only inside one model, where all vectors share the same axes. For each arrangement: is the matching input
           (say, the English description of the same arrangement) nearer than all the non-matching ones? "Rank 1" means the match was
-          the nearest.</dd>
+          the nearest. Image and text vectors can sit in offset regions of a model, so the test also runs with a fitted rotation: for
+          each arrangement, both sides are reduced to their 32 main directions and the best rotation from scan to description is fitted
+          on the other arrangements only, then applied to the held-out scan.</dd>
 
-        <dt>Why the cosine scores are all near 1</dt>
-        <dd>Inside a large model, almost all vectors point in a similar direction, so any two inputs score high. A raw cosine score
-          therefore says little. What counts is whether the matched pair scores higher than the mismatched pairs, and that is what the
-          direct test checks.</dd>
+        <dt>Decoder ("probe")</dt>
+        <dd>A separate question from sharing: is the room in one input type's vectors at all? A linear decoder (ridge regression) is
+          trained on four fifths of the arrangements and tested on the rest, rotating through all five splits. It reads out the kind of
+          object, the table's place and the object's position. No information passes between scan and description.</dd>
+
+        <dt>Best possible</dt>
+        <dd>Everyday descriptions leave detail out ("close to the bed" fits several spots), so even a perfect reader couldn't reach 1. The
+          best-possible rows use a reader that knows exactly what each description says and places the object at the centre of every
+          spot that fits. A check confirmed that no description contradicts its own room: about half pin down one spot, the rest two to
+          seven neighbouring spots.</dd>
 
         <dt>The room itself</dt>
         <dd>A reference for what perfect agreement would look like: metres moved by the small object and the table, plus a fixed
@@ -297,12 +352,14 @@
 
       <h3>Limits</h3>
       <p>One room, three kinds of small object, four table places. The descriptions come from templates, varied but not written by
-        people. Two large models. The coordinates exist only to build the scenes and to grade. No model ever sees them.</p>
+        people. Two large models, 4-bit quantized, read at a middle layer (other depths are in the table above). The identical-data
+        version is a separate set: one lamp at 121 positions in an empty room. The coordinates exist only to build the scenes and to
+        grade. No model ever sees them.</p>
     </div>
   </details>
 </section>
 
 <div id="tip" role="tooltip" hidden></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

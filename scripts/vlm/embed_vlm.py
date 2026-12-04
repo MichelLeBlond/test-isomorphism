@@ -14,9 +14,11 @@ The model downloads from Hugging Face on first use. Install into its own environ
     python3 -m venv .venv-vlm && .venv-vlm/bin/pip install -r scripts/vlm/requirements.txt
 
 Usage, from the repository root:
-    .venv-vlm/bin/python scripts/vlm/embed_vlm.py <hf-model-path> <out-key> [prompted]
+    .venv-vlm/bin/python scripts/vlm/embed_vlm.py <hf-model-path> <out-key> [prompted] [measured]
 Reads scripts/vlm/inputs.json and data/scans/NNN.png (both written by scripts/scene.py) and writes
 data/embeddings_large/<out-key>__<perspective>.npz, which scripts/analyze.py picks up.
+With "measured", uses the identical-data version instead: scripts/vlm/inputs_measured.json and data/measured/scans/
+(written by scripts/scene_measured.py), and writes data/embeddings_measured/.
 """
 import json
 import sys
@@ -30,11 +32,13 @@ from mlx_vlm import load
 from mlx_vlm.prompt_utils import apply_chat_template
 
 path, key = sys.argv[1], sys.argv[2]
-PROMPTED = sys.argv[3:] == ["prompted"]
+PROMPTED = "prompted" in sys.argv[3:]
+MEASURED = "measured" in sys.argv[3:]
 INSTRUCTION = "Describe the layout of this room."
 ROOT = Path(__file__).resolve().parents[2]
-inputs = json.loads((ROOT / "scripts" / "vlm" / "inputs.json").read_text())
-out_dir = ROOT / "data" / "embeddings_large"; out_dir.mkdir(parents=True, exist_ok=True)
+inputs = json.loads((ROOT / "scripts" / "vlm" / ("inputs_measured.json" if MEASURED else "inputs.json")).read_text())
+SCANS = ROOT / "data" / ("measured/scans" if MEASURED else "scans")
+out_dir = ROOT / "data" / ("embeddings_measured" if MEASURED else "embeddings_large"); out_dir.mkdir(parents=True, exist_ok=True)
 
 model, processor = load(path)
 tok = getattr(processor, "tokenizer", processor)
@@ -110,7 +114,7 @@ def save(persp, rows):
 
 t0 = time.time()
 n = len(inputs["english"])
-save("scan", [embed_image(Image.open(ROOT / "data" / "scans" / f"{i:03d}.png").convert("RGB")) for i in range(n)])
+save("scan", [embed_image(Image.open(SCANS / f"{i:03d}.png").convert("RGB")) for i in range(n)])
 print(f"  images done in {time.time() - t0:.0f}s", flush=True)
 for persp in ("english", "klingon", "klingon_piqad"):
     save(persp, [embed_text(s) for s in inputs[persp]])

@@ -7,3 +7,5 @@ data/embeddings/
 data/embeddings_large/
 .venv-vlm/
 .claude/
+.work/
+data/embeddings_measured/

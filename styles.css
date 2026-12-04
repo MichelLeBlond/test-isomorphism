@@ -126,7 +126,8 @@ ul.keys li { margin: 2px 0; }
 table.readouts { border-collapse: collapse; font-size: 0.85rem; margin-top: 4px; }
 table.readouts th, table.readouts td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--grid); }
 table.readouts td:first-child { font-weight: 600; white-space: nowrap; }
-table.readouts td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.readouts td:nth-child(3) { min-width: 190px; font-variant-numeric: tabular-nums; }
+table.readouts td:nth-child(4) { min-width: 200px; }
 table.readouts .muted { font-weight: 400; font-size: 0.78rem; }
 ol.findings { padding-left: 20px; margin: 6px 0; }
 ol.findings li { margin: 6px 0; }
@@ -138,3 +139,7 @@ ol.findings li { margin: 6px 0; }
 .example dt { font-size: 0.72rem; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.03em; }
 .example dd { margin: 0 0 6px; overflow-wrap: anywhere; }
 .example .muted { display: block; font-size: 0.78rem; }
+table.direct.compact td.chance { color: var(--muted); }
+table.direct.compact tr.ceiling-row td { font-weight: 700; border-top: 1px solid var(--axis); }
+table.direct.compact tr.check-row td { font-style: italic; color: var(--ink-2); }
+table.direct.compact.main td:first-child { white-space: nowrap; }

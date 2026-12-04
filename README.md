@@ -13,15 +13,16 @@ description), do the vectors that AI models produce from those inputs agree?
 
 The page sets out both claims, shows every number, and states what they add up to.
 
-## Result: Claim B stands, strongly
+## Result: Claim B stands
 
 **In this test, isomorphic input data did not produce isomorphic vector spaces.** The scan and the descriptions encode the
 same room, but the models' vectors didn't keep that shared structure. With everyday descriptions, scan and description
-agreed at −0.04 to 0.09, and English and Klingon at −0.02 to 0.02, where 0 is chance and 1 is full agreement. Even with
-identical measurements in both, the structure was only partly kept, and only an explicit converter carried it through.
+agreed at 0.04 to 0.10: no more than raw pixels and raw letters share before any AI (0.10), against 0.97 for a perfect
+reader of the same descriptions. English and Klingon agreed at 0.00 to 0.01. Even with identical measurements in both, the
+structure was only partly kept, and pairing a scan with its description took a fitted mapping.
 
-1. **With everyday descriptions, agreement falls to chance.** This is the main test: the room described the way people
-   talk, without quantitative precision:
+1. **With everyday descriptions, agreement falls to the level of the raw inputs.** This is the main test: the room
+   described the way people talk, without quantitative precision:
 
    <img src="data/examples/everyday-scan.png" width="96" alt="Floor plan with bed, table and a lamp in the south-east corner">
 
@@ -31,15 +32,20 @@ identical measurements in both, the structure was only partly kept, and only an 
      wovmoHwI'. pa' botlhDaq raS tu'lu'." (By the north wall, a bed. By the door wall and east wall, a lamp. The lamp is
      far from the bed. In the middle of the room, a table.)
 
-   Agreement drops to −0.04 to 0.09: inside or just outside the chance range, and never above the 0.10 that raw pixels
-   and letters share with no AI at all.
-2. **Not even the concept showed up as shared.** Put a lamp, a plant or a chair in the same spot, so that only the *kind*
-   of object changes, and ask whether the scan and the description agree on which objects are alike. In all four
-   readouts, scan vs English, Klingon or pIqaD stays between −0.05 and 0.05, inside chance for every comparison. (Chance
-   is wider here, about ±0.14, because only 207 pairs differ in just the object.) Both models were trained on pictures and
-   words together, yet their vectors showed no shared "lamp".
-3. **Even the most charitable case fails: identical data.** To give Claim A every advantage, an earlier version had the
-   scan and the descriptions carry the same data in different notation:
+   Scan and description agree at 0.04 to 0.10 overall, and 0.07 to 0.10 on each arrangement's 10 nearest neighbours.
+   Raw pixels against raw letters, with no AI, score 0.10 and 0.11. A perfect reader of these same descriptions scores
+   0.97 and 0.75. The descriptions leave things out but never contradict the room, and what they leave out costs almost
+   nothing.
+2. **The description vectors lose where things are.** A decoder trained on a model's description vectors recovers which
+   object it is (97–100%) and where the table stands (95–99%), but not where the object is: R² −0.19 to 0.16, where the
+   descriptions themselves allow 0.94 and even raw letters give 0.53. The scan vectors keep the position (0.88 to 0.99).
+   So the gap isn't only in how the vectors are compared: the layout is largely missing from the description vectors.
+3. **Each side knows it's a lamp, but the two don't line up.** Put a lamp, a plant or a chair in the same spot, so that
+   only the *kind* of object changes. Scan and description vectors each identify the object almost perfectly on their own,
+   yet they don't agree on which objects are alike: all 12 scan-to-description comparisons stay inside chance (−0.02 to
+   0.10, with chance about ±0.14 here, because only 207 pairs differ in just the object).
+4. **Even the most charitable case only partly works: identical data.** To give Claim A every advantage, an earlier
+   version had the scan and the descriptions carry the same data in different notation:
 
    <img src="data/examples/measured-scan.png" width="96" alt="Floor plan with a lamp near the south-east corner">
 
@@ -47,45 +53,49 @@ identical measurements in both, the structure was only partly kept, and only an 
    - Klingon: "tlham tlhoy'vo' wa'maH loS DoD loS 'uj Hop wovmoHwI'. chan tlhoy'vo' cha' DoD Hut 'uj Hop."
      (14.4 and 2.9 'uj: the same 5.0 m and 1.0 m in Klingon units)
 
-   That should bias the results toward Claim A. Full agreement is 1.0, and a simple hand-written converter that read the
-   numbers from all three reached 1.00. The models reached only 0.34 (Gemma) and 0.53 (Qwen). Each picked up part of the
-   lamp's position, the scan from where the pixels sit and the text from its digits, and those parts only partly overlap.
-   That isn't enough to support Claim A.
+   That should bias the results toward Claim A, and here a reader that parses the numbers matches the scan exactly
+   (1.00). The models' structures agree only partly, at 0.19 to 0.54. Head-on, they still can't pair a scan with its
+   description. Only once a rotation is fitted on the other positions does the right description come out first, 12–22%
+   of the time (by chance: 0.8%). So there is a real link, but partial, and it needs both the same numbers in each input
+   and a fitted mapping.
 
-**In every version, including the one with identical data, a model given a scan finds its own description no more often
-than by drawing from a hat.**
+**Head-on, with no mapping, in every version: a model given a scan almost never picks out its own description. It comes
+out first 0–1.4% of the time, against 0.5–0.8% by chance.**
 
 Why: inside each model, the picture's vector follows the room's layout and the description's vector follows its wording.
-The two never meet unless something translates one into the other, which is what Claim B predicts. It holds strongly
-because two different models (Gemma 4 31B, Qwen3.8 27B), read two different ways, over 207 arrangements, all give the same
+The two meet only partly, and only when the inputs share a notation and something translates one into the other, which is
+what Claim B predicts. Two different models (Gemma 4 31B, Qwen3.8 27B), each read two different ways, all give the same
 answer.
 
 ### How to read the numbers
 
-- **Agreement** (0 to 1) asks whether two perspectives agree on which arrangements are alike and which are different.
-  1 means they agree completely. 0 means they agree no more than if the arrangements were shuffled and paired at random.
-  That makes 0 the "chance" level, and here anything within about 0.05 of 0 can't be told apart from it (about 0.14 for the lamp-vs-plant test, which has fewer pairs). For scale:
-  identical data converted by hand gives 1.00, and the models given identical data reached 0.34 to 0.53.
-- **Finding the match**: show a model one scan and all 207 descriptions, and see whether the right description comes out
-  closest. Pulling one out of a hat would get it right about 1 time in 207, and on average the right one would rank around
-  104th. The models did exactly that well, which is to say no better than the hat.
+- **Agreement** (Spearman ρ, from −1 to 1) asks whether two perspectives agree on which arrangements are alike and which
+  are different. 1 means they agree completely, 0 that they're unrelated, as if shuffled and paired at random. Most scores
+  here are statistically real but small. What matters is where they sit between the **raw-input level** (what pixels and
+  letters share with no AI) and the **best possible** (what a perfect reader of the same inputs would reach).
+- **10 nearest neighbours** (0 to 1) asks the same question locally: of each arrangement's 10 closest arrangements, how
+  many are the same on both sides. Random pairing gives about 0.05.
+- **Finding the match**: show a model one scan and every description, and see whether the right description comes out
+  closest. A random pick gets it 1 time in 207 (1 in 121 in the identical-data version). **Rotated** means a rotation was
+  first fitted to map scan vectors onto description vectors, using every other arrangement.
 
 ### What each test was for, and what it showed
 
 | Test | The question it answers | Result | What it means |
 |---|---|---|---|
-| No model (raw pixels vs raw letters) | How alike are a picture and a description before any AI is involved? | Agreement 0.10 | The bar a model has to beat |
-| Same spot, different object (lamp vs plant vs chair) | Is the concept shared: do the scan and the description agree on which objects are alike? | Agreement −0.05 to 0.05 (chance about ±0.14) | No sign of it. Not even the identity of the object lines up between picture and words |
-| Models reading normally (Gemma, Qwen) | Do a scan and a description of the same room land in matching places? | Agreement 0.07 to 0.09; matches at the hat's rate | No. Agreement falls to about chance, below the no-AI bar. The scan's vector tracks the room, the description's tracks its wording |
-| Models asked to describe the layout (Gemma, Qwen) | Claim A's best chance: does pointing the model at the layout help? | Agreement −0.04 to 0.05; matches at the hat's rate | No change |
-| English vs Klingon (inside each model) | Do two languages describing the same room meet inside one model? | Agreement −0.02 to 0.02 | No. Same facts, different words, unrelated vectors |
-| Most charitable case: same data, different notation (earlier run: "5.0 meters from the north wall") | When the description carries exactly the same measurements as the scan, do the models relate them? | Agreement 0.34 to 0.53 (identical data converted by hand: 1.00) | Only partly. Even with identical data, the models capture just part of it on each side: not enough for Claim A |
+| No model (raw pixels vs raw letters) | How alike are a picture and a description before any AI is involved? | Agreement 0.10; 10-NN 0.11 | The bar a model has to beat |
+| Models, compared directly (Gemma, Qwen; reading normally and asked for the layout) | Do a scan and a description of the same room land in matching places, with no mapping? | Agreement 0.04 to 0.10; 10-NN 0.07 to 0.10; best possible 0.97 and 0.75 | No. At the no-AI bar, and a small fraction of what the descriptions allow |
+| Models, with a fitted rotation | If a rotation may line the two up, does a scan find its own description? | First 1–5% of the time (chance 0.5%); same text in two scripts: 33–91% | Barely. The same method finds matches easily when the vectors do line up, so this isn't a weak method |
+| Is the room in the vectors? (a decoder per input type) | Can the object's position be read back out of the description vectors at all? | R² −0.19 to 0.16 (scan vectors 0.88 to 0.99; achievable 0.94) | Mostly not. The description vectors keep what's named but lose where things are |
+| Same spot, different object (lamp vs plant vs chair) | Is the concept shared: do the scan and the description agree on which objects are alike? | Agreement −0.02 to 0.10 (chance about ±0.14) | No sign of it, though each side identifies the object on its own |
+| English vs Klingon (inside each model) | Do two languages describing the same room meet inside one model? | Agreement 0.00 to 0.01 | No. Same facts, different words, unrelated vectors |
+| Most charitable case: identical data ("5.0 meters from the north wall") | When the description carries exactly the same measurements as the scan, do the models relate them? | Agreement 0.19 to 0.54 (best possible 1.00); rotated: first 12–22% (chance 0.8%) | Partly, and only with a fitted mapping. Head-on, still no match |
 
 Two models were used so that a result can't be one model's quirk. They agreed in every row.
 
-Limits: two models, one room, template-written descriptions, rendered rather than real scans, and Klingon grammar
-unverified. A model trained specifically to match room images to room descriptions would be an explicit mapping layer,
-which is what Claim B says is required.
+Limits: two models, both 4-bit and read at a middle layer; one room; template-written descriptions; rendered rather than
+real scans; Klingon rare in the models' training and its grammar unverified. A model trained specifically to match room
+images to room descriptions would be an explicit mapping layer, which is what Claim B says is required.
 
 ## The experiment
 
@@ -98,12 +108,21 @@ sits on one of the free spots of a 5 × 5 grid (a chair also faces a direction).
 | English | a natural description with no measurements, placing things by compass, by other objects, by in-front/behind, or from the doorway, worded differently each time |
 | Klingon | the same facts in its own mix of those ways and its own spatial words (two degrees of distance, *naDev*/*pa'*), romanized and in pIqaD script |
 
-Each model turns every input into a vector. The tests:
+A second, separate set gives the most charitable case: one lamp at 121 positions in an empty room, with the scan and both
+descriptions carrying the same measurements (`scripts/scene_measured.py`).
+
+Each model turns every input into a vector, and each input type's vectors are centred before any comparison. The tests:
 
 - **Structural** (works across models). For each perspective, take the distances between all pairs of arrangements and
-  check whether two perspectives rank those distances the same way (Spearman ρ). The chance range comes from 1,000 shuffles.
-  It is also split into **where only** pairs (only the object's spot differs) and **what only** pairs (only the kind of object differs).
-- **Direct** (inside one model only). Is the matching input nearer than all the non-matching ones?
+  check whether two perspectives rank those distances the same way (Spearman ρ), and whether they share each
+  arrangement's 10 nearest neighbours (mutual 10-NN). The chance range comes from 1,000 shuffles. Spearman is also split
+  into **where only** pairs (only the object's spot differs) and **what only** pairs (only the kind of object differs).
+- **Direct** (inside one model only). Is the matching input nearer than all the non-matching ones? Run head-on and with a
+  rotation fitted on the other arrangements (leave-one-out orthogonal Procrustes on 32 principal components).
+- **Decoder** (one input type at a time). Can a cross-validated linear decoder read the object, the table's place and the
+  object's position back out of the vectors?
+- **Best possible.** A perfect reader of each description, which places the object at the centre of every spot the
+  description fits. A check confirms that no description contradicts its own room.
 
 | Model | Sees | Role |
 |---|---|---|
@@ -119,7 +138,8 @@ Scenes, baseline and analysis run anywhere with Python 3:
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r scripts/requirements.txt
-.venv/bin/python scripts/scene.py         # renders data/scans/ and writes scripts/vlm/inputs.json
+.venv/bin/python scripts/scene.py           # renders data/scans/ and writes scripts/vlm/inputs.json
+.venv/bin/python scripts/scene_measured.py  # the identical-data set: data/measured/scans/ and scripts/vlm/inputs_measured.json
 ```
 
 The large models need an Apple Silicon Mac (they run on MLX) with about 24 GB of free memory, in their own environment.
@@ -134,7 +154,8 @@ python3 -m venv .venv-vlm
 .venv-vlm/bin/python scripts/vlm/embed_vlm.py mlx-community/Qwen3.8-27B-4bit qwen3.8-27b-prompted prompted
 ```
 
-Each run takes roughly 15–20 minutes and writes `data/embeddings_large/`. To try another vision-language model that
+Each run takes roughly 15–20 minutes and writes `data/embeddings_large/`. Add `measured` as a last argument to run the
+identical-data set instead (about 6 minutes each), which writes `data/embeddings_measured/`. To try another vision-language model that
 `mlx-vlm` supports, run it with a new key and add that key to `MODELS` in `scripts/analyze.py`. Then:
 
 ```bash
@@ -153,5 +174,7 @@ Then open http://localhost:8000.
 
 - `index.html`, `styles.css`, `app.js`: the page (no build step)
 - `scripts/scene.py`: the room, the arrangements, the renderer, the English and Klingon descriptions
+- `scripts/scene_measured.py`: the identical-data set (one lamp, measured descriptions)
 - `scripts/vlm/embed_vlm.py`: large-model hidden states (mlx-vlm, Apple Silicon)
-- `scripts/analyze.py`: no-model baseline, structural and direct tests, writes `data/results.json`
+- `scripts/analyze.py`: centring, no-model baseline, structural, direct, decoder and best-possible tests for both sets,
+  writes `data/results.json`

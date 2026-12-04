@@ -262,6 +262,25 @@ def en_facing(f, r):
     return r.choice([f"facing {what}", viewer[what]])
 
 
+def stated(i, lang):
+    """Which facts description i states about the small object, in the given language ("english" or "klingon").
+
+    Replays the same random choices english()/klingon() make. Returns the chosen ways of placing the object, each with
+    its value, plus the facing for a chair. The kind of object and the table's place are always stated. Klingon has two
+    degrees of distance from the doorway, so its "mid" and "far" read the same.
+    """
+    s, f = SCENES[i], facts(SCENES[i])
+    r = random.Random(f"{'en' if lang == 'english' else 'kl'}{i}")
+    if lang == "english":
+        r.choice(EN_OBJ[s["type"]])
+    out = {fr: f[fr] for fr in choose_frames(f, r)}
+    if lang != "english" and "viewer" in out:
+        out["viewer"] = ("near" if out["viewer"][0] == "near" else "far", out["viewer"][1])
+    if f["faces"]:
+        out["faces"] = f["faces"]
+    return out
+
+
 def english(i):
     s = SCENES[i]
     r = random.Random(f"en{i}")
