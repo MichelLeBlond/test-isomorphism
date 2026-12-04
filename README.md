@@ -16,25 +16,12 @@ The page sets out both claims, shows every number, and states what they add up t
 ## Result: Claim B stands, strongly
 
 **In this test, isomorphic input data did not produce isomorphic vector spaces.** The scan and the descriptions encode the
-same room, but the models' vectors didn't keep that shared structure. With identical measurements they kept it only partly
-(0.34 to 0.53). With everyday descriptions, and between English and Klingon, they didn't keep it at all (about chance).
-Only an explicit converter carried the isomorphism through (1.00).
+same room, but the models' vectors didn't keep that shared structure. With everyday descriptions, and between English and
+Klingon, they didn't keep it at all (about chance). Even in the most charitable case, identical measurements in both, they
+kept it only partly (0.34 to 0.53). Only an explicit converter carried the isomorphism through (1.00).
 
-1. **Even identical data falls well short.** In an earlier version, the scan and the descriptions carried the same data in
-   different notation:
-
-   <img src="data/examples/measured-scan.png" width="96" alt="Floor plan with a lamp near the south-east corner">
-
-   - English: "A lamp 5.0 meters from the north wall and 1.0 meters from the east wall."
-   - Klingon: "tlham tlhoy'vo' wa'maH loS DoD loS 'uj Hop wovmoHwI'. chan tlhoy'vo' cha' DoD Hut 'uj Hop."
-     (14.4 and 2.9 'uj: the same 5.0 m and 1.0 m in Klingon units)
-
-   That should bias the results toward Claim A. Full agreement is 1.0, and a simple hand-written converter that read the
-   numbers from all three reached 1.00. The models reached only 0.34 (Gemma) and 0.53 (Qwen). Each picked up part of the
-   lamp's position, the scan from where the pixels sit and the text from its digits, and those parts only partly overlap.
-   That isn't enough to support Claim A.
-2. **With everyday descriptions, agreement falls to chance.** The same kind of room, with a lamp in the same corner,
-   described the way people talk, without quantitative precision:
+1. **With everyday descriptions, agreement falls to chance.** This is the main test: the room described the way people
+   talk, without quantitative precision:
 
    <img src="data/examples/everyday-scan.png" width="96" alt="Floor plan with bed, table and a lamp in the south-east corner">
 
@@ -46,11 +33,24 @@ Only an explicit converter carried the isomorphism through (1.00).
 
    Agreement drops to −0.04 to 0.09: inside or just outside the chance range, and never above the 0.10 that raw pixels
    and letters share with no AI at all.
-3. **Not even the concept showed up as shared.** Put a lamp, a plant or a chair in the same spot, so that only the *kind*
+2. **Not even the concept showed up as shared.** Put a lamp, a plant or a chair in the same spot, so that only the *kind*
    of object changes, and ask whether the scan and the description agree on which objects are alike. In all four
    readouts, scan vs English, Klingon or pIqaD stays between −0.05 and 0.05, inside chance for every comparison. (Chance
    is wider here, about ±0.14, because only 207 pairs differ in just the object.) Both models were trained on pictures and
    words together, yet their vectors showed no shared "lamp".
+3. **Even the most charitable case fails: identical data.** To give Claim A every advantage, an earlier version had the
+   scan and the descriptions carry the same data in different notation:
+
+   <img src="data/examples/measured-scan.png" width="96" alt="Floor plan with a lamp near the south-east corner">
+
+   - English: "A lamp 5.0 meters from the north wall and 1.0 meters from the east wall."
+   - Klingon: "tlham tlhoy'vo' wa'maH loS DoD loS 'uj Hop wovmoHwI'. chan tlhoy'vo' cha' DoD Hut 'uj Hop."
+     (14.4 and 2.9 'uj: the same 5.0 m and 1.0 m in Klingon units)
+
+   That should bias the results toward Claim A. Full agreement is 1.0, and a simple hand-written converter that read the
+   numbers from all three reached 1.00. The models reached only 0.34 (Gemma) and 0.53 (Qwen). Each picked up part of the
+   lamp's position, the scan from where the pixels sit and the text from its digits, and those parts only partly overlap.
+   That isn't enough to support Claim A.
 
 **In every version, including the one with identical data, a model given a scan finds its own description no more often
 than by drawing from a hat.**
@@ -75,11 +75,11 @@ answer.
 | Test | The question it answers | Result | What it means |
 |---|---|---|---|
 | No model (raw pixels vs raw letters) | How alike are a picture and a description before any AI is involved? | Agreement 0.10 | The bar a model has to beat |
-| Same data, different notation (earlier run: "5.0 meters from the north wall") | When the description carries exactly the same measurements as the scan, do the models relate them? | Agreement 0.34 to 0.53 (identical data converted by hand: 1.00) | Only partly. Even with identical data, the models capture just part of it on each side: not enough for Claim A |
 | Same spot, different object (lamp vs plant vs chair) | Is the concept shared: do the scan and the description agree on which objects are alike? | Agreement −0.05 to 0.05 (chance about ±0.14) | No sign of it. Not even the identity of the object lines up between picture and words |
 | Models reading normally (Gemma, Qwen) | Do a scan and a description of the same room land in matching places? | Agreement 0.07 to 0.09; matches at the hat's rate | No. Agreement falls to about chance, below the no-AI bar. The scan's vector tracks the room, the description's tracks its wording |
 | Models asked to describe the layout (Gemma, Qwen) | Claim A's best chance: does pointing the model at the layout help? | Agreement −0.04 to 0.05; matches at the hat's rate | No change |
 | English vs Klingon (inside each model) | Do two languages describing the same room meet inside one model? | Agreement −0.02 to 0.02 | No. Same facts, different words, unrelated vectors |
+| Most charitable case: same data, different notation (earlier run: "5.0 meters from the north wall") | When the description carries exactly the same measurements as the scan, do the models relate them? | Agreement 0.34 to 0.53 (identical data converted by hand: 1.00) | Only partly. Even with identical data, the models capture just part of it on each side: not enough for Claim A |
 
 Two models were used so that a result can't be one model's quirk. They agreed in every row.
 
