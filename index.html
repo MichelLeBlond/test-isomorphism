@@ -16,24 +16,20 @@
     <div><b>Claim A.</b></br>A scan and a description of the same room come from the same source, so their vectors should show similarity.<br><br>If true this supports the idea of some underlying platonic space detectible in all of its instances.</div>
     <div><b>Claim B.</b></br>The inputs are different data. Without an explicit mapping layer, the vectors will not line up.<br><br>If true this supports the idea that either there is no such platonic space, or that it is inaccessible to LLMs.</div>
   </div>
-  <p class="muted">Move the table and the small object, or switch the object. Every number on this page was computed ahead of time
-    from real models. Nothing is simulated.</p>
-
   <section class="card verdict">
     <h2>Result: Claim B stands, strongly</h2>
-    <p>Narrative and vision vectors show no greater similarity than that from chance.  Even when given the same data but in different notion, similarity is insufficient to support Claim A.</p>
-    <h3>In short</h3>
+    <p><b>Narrative and vision vectors show no greater similarity than that from chance.  Even when given the same data but in different notion, similarity is insufficient to support Claim A.</b></p>
     <ol class="findings">
-      <li><b>Even identical data falls well short.</b> In an earlier version, the description carried the same measurements as the scan
-        ("5.0 meters from the north wall"): the same data in a different notation. If the models related the two, agreement would be
-        close to 1.0. A hand-written converter that read the numbers from both did reach 1.00. The models reached only 0.34 to 0.53.
+      <li><b>Even identical data falls well short.</b> In an earlier version, the vision and narrative carried identical data in different notation --
+        (-6, 2) vs "six units south, 2 units east" -- which should heavily bias results to Claim A, where full agreement is measured as
+        1.0. A hand-written converter that read the numbers from both did reach 1.00 yet The models reached only 0.34 (Gemma) to 0.53 (Qwen).
         Each captured part of the positions, the scan through its pixels and the text through its digit strings, and those partial
-        pictures only partly overlap. That isn't enough to support Claim A.</li>
-      <li><b>With everyday descriptions, agreement falls to chance.</b> When the same rooms are described the way people talk, without
-        numbers, agreement drops to −0.04 to 0.09. That is inside or just outside the chance range, and never above the 0.10 that raw
-        pixels and raw letters share with no AI at all. Given a scan, the models find its own description no more often than by drawing
-        from a hat.</li>
-    </ol>
+        pictures only partly overlap, but not enough to support Claim A.</li>
+      <li><b>With everyday narrative descriptions, agreement falls to chance.</b> When the same rooms are described the way people talk, without
+        qualitative precision, agreement drops to −0.04 to 0.09. That is inside or just outside the chance range, and never above the 0.10 that raw
+        pixels and raw letters share with no AI at all.</li>
+      </ol>
+    <p>Put another way: Given a scan, the models find its own description no more often than by drawing from a hat.</p>
     <p>Why: inside each model, the picture's vector follows the room's layout and the description's vector follows its wording. The
       two never meet unless something translates one into the other, which is what Claim B predicts. It holds strongly because two
       different models, read two different ways, over 207 arrangements, all give the same answer.</p>
