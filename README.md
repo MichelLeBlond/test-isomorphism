@@ -13,17 +13,27 @@ The page sets out both claims, shows every number, and states what they add up t
 In this test, the models related a picture and a description only through shared surface notation, never through the
 room itself.
 
-Inside the same AI model, a picture of a room and a description of that same room end up unrelated, no closer to each
-other than to a description of a different room. The picture's vector follows the room's layout. The description's vector
-follows its wording. The two lined up only once, in an earlier version where the descriptions contained measurements: a
-shared notation that the tester supplied, not a shared room. That is what Claim B predicts. It holds strongly because two
-different models (Gemma 4 31B, Qwen3.8 27B), read two different ways, over 207 arrangements, all give the same answer.
+1. **Even identical data falls well short.** In an earlier version, the description carried the same measurements as the
+   scan ("5.0 meters from the north wall"): the same data in a different notation. If the models related the two,
+   agreement would be close to 1.0. A hand-written converter that read the numbers from both did reach 1.00. The models
+   reached only 0.34 to 0.53. Each captured part of the positions, the scan through its pixels and the text through its
+   digit strings, and those partial pictures only partly overlap. That isn't enough to support Claim A.
+2. **With everyday descriptions, agreement falls to chance.** When the same rooms are described the way people talk,
+   without numbers, agreement drops to −0.04 to 0.09. That is inside or just outside the chance range, and never above the
+   0.10 that raw pixels and raw letters share with no AI at all. Given a scan, the models find its own description no more
+   often than by drawing from a hat.
+
+Why: inside each model, the picture's vector follows the room's layout and the description's vector follows its wording.
+The two never meet unless something translates one into the other, which is what Claim B predicts. It holds strongly
+because two different models (Gemma 4 31B, Qwen3.8 27B), read two different ways, over 207 arrangements, all give the same
+answer.
 
 ### How to read the numbers
 
 - **Agreement** (0 to 1) asks whether two perspectives agree on which arrangements are alike and which are different.
   1 means they agree completely. 0 means they agree no more than if the arrangements were shuffled and paired at random.
-  That makes 0 the "chance" level, and here anything within about 0.05 of 0 can't be told apart from it.
+  That makes 0 the "chance" level, and here anything within about 0.05 of 0 can't be told apart from it. For scale:
+  identical data converted by hand gives 1.00, and the models given identical data reached 0.34 to 0.53.
 - **Finding the match**: show a model one scan and all 207 descriptions, and see whether the right description comes out
   closest. Pulling one out of a hat would get it right about 1 time in 207, and on average the right one would rank around
   104th. The models did exactly that well, which is to say no better than the hat.
@@ -33,10 +43,10 @@ different models (Gemma 4 31B, Qwen3.8 27B), read two different ways, over 207 a
 | Test | The question it answers | Result | What it means |
 |---|---|---|---|
 | No model (raw pixels vs raw letters) | How alike are a picture and a description before any AI is involved? | Agreement 0.10 | The bar a model has to beat |
-| Models reading normally (Gemma, Qwen) | Do a scan and a description of the same room land in matching places? | Agreement 0.07 to 0.09; matches at the hat's rate | No. Below the bar. The scan's vector tracks the room, the description's tracks its wording |
+| Same data, different notation (earlier run: "5.0 meters from the north wall") | When the description carries exactly the same measurements as the scan, do the models relate them? | Agreement 0.34 to 0.53 (identical data converted by hand: 1.00) | Only partly. Even with identical data, the models capture just part of it on each side: not enough for Claim A |
+| Models reading normally (Gemma, Qwen) | Do a scan and a description of the same room land in matching places? | Agreement 0.07 to 0.09; matches at the hat's rate | No. Agreement falls to about chance, below the no-AI bar. The scan's vector tracks the room, the description's tracks its wording |
 | Models asked to describe the layout (Gemma, Qwen) | Claim A's best chance: does pointing the model at the layout help? | Agreement −0.04 to 0.05; matches at the hat's rate | No change |
 | English vs Klingon (inside each model) | Do two languages describing the same room meet inside one model? | Agreement −0.02 to 0.02 | No. Same facts, different words, unrelated vectors |
-| Earlier run, with measurements ("5.0 meters from the north wall") | What happens when the description carries the numbers? | Agreement 0.34 to 0.53 | Agreement appears, but from shared notation, not a shared room |
 
 Two models were used so that a result can't be one model's quirk. They agreed in every row.
 

@@ -128,3 +128,5 @@ table.readouts th, table.readouts td { text-align: left; vertical-align: top; pa
 table.readouts td:first-child { font-weight: 600; white-space: nowrap; }
 table.readouts td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 table.readouts .muted { font-weight: 400; font-size: 0.78rem; }
+ol.findings { padding-left: 20px; margin: 6px 0; }
+ol.findings li { margin: 6px 0; }
