@@ -392,7 +392,7 @@ PERSPECTIVES = {"english": english, "klingon": klingon, "klingon_piqad": klingon
 
 
 if __name__ == "__main__":
-    # Write the inputs every model reads: data/scans/NNN.png and scripts/adlerbot/inputs.json (rows in SCENES order).
+    # Write the inputs every model reads: data/scans/NNN.png and scripts/vlm/inputs.json (rows in SCENES order).
     import json
     import shutil
     from pathlib import Path
@@ -403,5 +403,5 @@ if __name__ == "__main__":
     for i, s in enumerate(SCENES):
         render_scan(s).save(scans / f"{i:03d}.png", optimize=True)
     texts = {k: [fn(i) for i in range(len(SCENES))] for k, fn in PERSPECTIVES.items()}
-    (root / "scripts" / "adlerbot" / "inputs.json").write_text(json.dumps(texts, ensure_ascii=False))
+    (root / "scripts" / "vlm" / "inputs.json").write_text(json.dumps(texts, ensure_ascii=False))
     print(f"wrote {len(SCENES)} scans and inputs.json")

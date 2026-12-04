@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scene  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-EMB_LARGE = ROOT / "data" / "embeddings_large"  # from scripts/adlerbot/embed_vlm.py: one .npz per input, one array per depth
+EMB_LARGE = ROOT / "data" / "embeddings_large"  # from scripts/vlm/embed_vlm.py: one .npz per input, one array per depth
 OUT = ROOT / "data" / "results.json"
 S = scene.SCENES
 N = len(S)

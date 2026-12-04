@@ -81,17 +81,28 @@ Each model turns every input into a vector. The tests:
 
 ## Regenerate the data
 
+Scenes, baseline and analysis run anywhere with Python 3:
+
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r scripts/requirements.txt
-.venv/bin/python scripts/scene.py         # renders data/scans/ and writes scripts/adlerbot/inputs.json
+.venv/bin/python scripts/scene.py         # renders data/scans/ and writes scripts/vlm/inputs.json
 ```
 
-The large models run on an Apple Silicon machine with plenty of memory (here 128 GB), using `mlx-vlm` in their own
-environment. Copy `scripts/adlerbot/embed_vlm.py`, `scripts/adlerbot/inputs.json` and `data/scans/` to one folder there, run
-`python embed_vlm.py <model> <key>` for each model (`gemma4-31b`, `qwen3.8-27b`), and again with a third argument
-`prompted` (keys `gemma4-31b-prompted`, `qwen3.8-27b-prompted`), and copy `out/*.npz` back into
-`data/embeddings_large/`. Then:
+The large models need an Apple Silicon Mac (they run on MLX) with about 24 GB of free memory, in their own environment.
+Each model downloads from Hugging Face on first use (about 16–18 GB):
+
+```bash
+python3 -m venv .venv-vlm
+.venv-vlm/bin/pip install -r scripts/vlm/requirements.txt
+.venv-vlm/bin/python scripts/vlm/embed_vlm.py mlx-community/gemma-4-31b-it-4bit gemma4-31b
+.venv-vlm/bin/python scripts/vlm/embed_vlm.py mlx-community/gemma-4-31b-it-4bit gemma4-31b-prompted prompted
+.venv-vlm/bin/python scripts/vlm/embed_vlm.py mlx-community/Qwen3.8-27B-4bit qwen3.8-27b
+.venv-vlm/bin/python scripts/vlm/embed_vlm.py mlx-community/Qwen3.8-27B-4bit qwen3.8-27b-prompted prompted
+```
+
+Each run takes roughly 15–20 minutes and writes `data/embeddings_large/`. To try another vision-language model that
+`mlx-vlm` supports, run it with a new key and add that key to `MODELS` in `scripts/analyze.py`. Then:
 
 ```bash
 .venv/bin/python scripts/analyze.py       # writes data/results.json
@@ -109,5 +120,5 @@ Then open http://localhost:8000.
 
 - `index.html`, `styles.css`, `app.js`: the page (no build step)
 - `scripts/scene.py`: the room, the arrangements, the renderer, the English and Klingon descriptions
-- `scripts/adlerbot/embed_vlm.py`: large-model hidden states (mlx-vlm)
+- `scripts/vlm/embed_vlm.py`: large-model hidden states (mlx-vlm, Apple Silicon)
 - `scripts/analyze.py`: no-model baseline, structural and direct tests, writes `data/results.json`

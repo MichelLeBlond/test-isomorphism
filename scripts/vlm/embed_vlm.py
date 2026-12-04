@@ -9,8 +9,14 @@ With "prompted" as a third argument, every input instead comes with the same ins
 and the vector is the hidden state at the very last position, where the model is about to start its answer.
 That asks the model to put what it took from the input into one place, the same way for image and text.
 
-Usage (on Adlerbot):  python embed_vlm.py <hf-model-path> <out-key> [prompted]
-Reads inputs.json and scans/NNN.png from the current directory; writes out/<out-key>__<perspective>.npz
+Needs an Apple Silicon Mac (MLX) with enough free memory for the model: about 24 GB for the 4-bit 27-31B models used here.
+The model downloads from Hugging Face on first use. Install into its own environment:
+    python3 -m venv .venv-vlm && .venv-vlm/bin/pip install -r scripts/vlm/requirements.txt
+
+Usage, from the repository root:
+    .venv-vlm/bin/python scripts/vlm/embed_vlm.py <hf-model-path> <out-key> [prompted]
+Reads scripts/vlm/inputs.json and data/scans/NNN.png (both written by scripts/scene.py) and writes
+data/embeddings_large/<out-key>__<perspective>.npz, which scripts/analyze.py picks up.
 """
 import json
 import sys
@@ -26,8 +32,9 @@ from mlx_vlm.prompt_utils import apply_chat_template
 path, key = sys.argv[1], sys.argv[2]
 PROMPTED = sys.argv[3:] == ["prompted"]
 INSTRUCTION = "Describe the layout of this room."
-inputs = json.loads(Path("inputs.json").read_text())
-out_dir = Path("out"); out_dir.mkdir(exist_ok=True)
+ROOT = Path(__file__).resolve().parents[2]
+inputs = json.loads((ROOT / "scripts" / "vlm" / "inputs.json").read_text())
+out_dir = ROOT / "data" / "embeddings_large"; out_dir.mkdir(parents=True, exist_ok=True)
 
 model, processor = load(path)
 tok = getattr(processor, "tokenizer", processor)
@@ -103,7 +110,7 @@ def save(persp, rows):
 
 t0 = time.time()
 n = len(inputs["english"])
-save("scan", [embed_image(Image.open(f"scans/{i:03d}.png").convert("RGB")) for i in range(n)])
+save("scan", [embed_image(Image.open(ROOT / "data" / "scans" / f"{i:03d}.png").convert("RGB")) for i in range(n)])
 print(f"  images done in {time.time() - t0:.0f}s", flush=True)
 for persp in ("english", "klingon", "klingon_piqad"):
     save(persp, [embed_text(s) for s in inputs[persp]])
