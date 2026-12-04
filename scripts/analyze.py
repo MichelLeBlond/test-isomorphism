@@ -134,6 +134,16 @@ def reader_scenes(lang):
     return out
 
 
+def best_top1(cross):
+    """How often a perfect reader would pick out the right description: cross[i, j] is the distance from scene i to
+    what description j says. Ties with other descriptions share the credit."""
+    hits = []
+    for i, row in enumerate(cross):
+        best = np.isclose(row, row.min())
+        hits.append(1 / best.sum() if best[i] else 0.0)
+    return round(float(np.mean(hits)), 3)
+
+
 def pair_subsets():
     a, b = IU
     same_table = np.array([S[i]["table"] == S[j]["table"] for i, j in zip(a, b)])
@@ -332,6 +342,9 @@ def analyze_measured():
                "klingon": structural(truth, np.linalg.norm(reader_kl[:, None] - reader_kl[None], axis=2))
                | {"position_r2": round(r2(pos, reader_kl), 4)}}
     ceiling = {k: {"rho": v["rho"], "mknn": v["mknn"], "position_r2": v["position_r2"]} for k, v in ceiling.items()}
+    ceiling["english"]["top1"] = best_top1(np.linalg.norm(pos[:, None] - pos[None], axis=2))
+    ceiling["klingon"]["top1"] = best_top1(np.linalg.norm(pos[:, None] - reader_kl[None], axis=2))
+    ceiling["english_klingon"] = {"rho": ceiling["klingon"]["rho"], "mknn": ceiling["klingon"]["mknn"]}
     rows = []
     for model in dict.fromkeys(k.split("/")[0] for k in spaces):
         out = {"model": model, "pairs": {}, "vs_truth": {}, "probe": {}, "direct": {}}
@@ -380,13 +393,17 @@ def main():
             struct[f"{a}|{b}"] = structural(get(a), get(b))
     print("structural (all pairs) done")
 
-    ceiling = {}
+    ceiling, readers = {}, {}
     for lang in ("english", "klingon"):
-        readers = reader_scenes(lang)
-        s = structural(truth, scene_distance(readers))
-        pos_r2 = r2(TARGET_XY, np.array([[r["x"], r["y"]] for r in readers]))
-        ceiling[lang] = {"rho": s["rho"], "mknn": s["mknn"], "position_r2": round(pos_r2, 3)}
-        print(f"ceiling {lang}: rho {s['rho']:+.3f}  mknn {s['mknn']:.3f}  position R2 {pos_r2:.3f}")
+        readers[lang] = reader_scenes(lang)
+        s = structural(truth, scene_distance(readers[lang]))
+        pos_r2 = r2(TARGET_XY, np.array([[r["x"], r["y"]] for r in readers[lang]]))
+        top1 = best_top1(scene_distance(S + readers[lang])[:N, N:])
+        ceiling[lang] = {"rho": s["rho"], "mknn": s["mknn"], "position_r2": round(pos_r2, 3), "top1": top1}
+        print(f"ceiling {lang}: rho {s['rho']:+.3f}  mknn {s['mknn']:.3f}  position R2 {pos_r2:.3f}  top1 {top1:.3f}")
+    s = structural(scene_distance(readers["english"]), scene_distance(readers["klingon"]))
+    ceiling["english_klingon"] = {"rho": s["rho"], "mknn": s["mknn"]}
+    print(f"ceiling english|klingon: rho {s['rho']:+.3f}  mknn {s['mknn']:.3f}")
 
     split = {}
     for model in dict.fromkeys(m for m, *_ in spaces.values()):

@@ -3,6 +3,33 @@
 A static simulator for one question. If a room is given three ways (a scan, an English description and a Klingon
 description), do the vectors that AI models produce from those inputs agree?
 
+## Result: Claim B stands
+
+Each line asks one question about the same rooms. If **Claim A** is right, the models should score close to the best
+possible with these inputs. If **Claim B** is right, they should score no higher than what the raw pixels and letters
+already share with no AI, or than chance. Scores run from 0 (nothing shared) to 1 (everything shared). "Found" is the range
+over four model readouts (Gemma 4 31B and Qwen3.8 27B, each read two ways); the gaps use the best readout, the one most
+favourable to Claim A.
+
+| Question | Claim B predicts | Claim A predicts | Found | Gap to A | Gap to B | Closer to |
+|---|---|---|---|---|---|---|
+| ***Everyday descriptions (the main test)*** | | | | | | |
+| Do the scan and the English description share the same structure? | 0.10 | 0.97 | 0.04 to 0.10 | −0.86 | 0.00 | **Claim B** |
+| Do they share the same nearest neighbours? | 0.11 | 0.76 | 0.07 to 0.10 | −0.66 | −0.01 | **Claim B** |
+| Do the English and Klingon descriptions share the same structure? | 0.07 | 0.96 | 0.00 to 0.01 | −0.95 | −0.06 | **Claim B** |
+| Given a scan, does the model pick out its own description? | 0.5% | 79% | 0.0% to 1.4% | −78 pts | +1 pts | **Claim B** |
+| …and after fitting a rotation to line them up? | 0.5% | 79% | 1.0% to 5.3% | −74 pts | +5 pts | **Claim B** |
+| ***Most charitable case: identical measurements in scan and text*** | | | | | | |
+| Do the scan and the English description share the same structure? | 0.11 | 1.00 | 0.18 to 0.54 | −0.46 | +0.43 | **Between** |
+| Given a scan, does the model pick out its own description? | 0.8% | 100% | 0.0% to 0.8% | −99 pts | 0 pts | **Claim B** |
+| …and after fitting a rotation to line them up? | 0.8% | 100% | 12% to 22% | −78 pts | +21 pts | **Claim B** |
+
+**With everyday descriptions, every line lands on Claim B's prediction.** Only the most charitable case, with the same
+numbers written into both the scan's room and the text, gets partway, and even then a model can't pick out a scan's own
+description without a fitted mapping.
+
+## The claims
+
 - **Claim A:** a scan and a description of the same room are isomorphic: they encode the same arrangement. So a model's
   vectors for them should be isomorphic too, preserving the same structure, with no explicit mapping needed.
   If true, this supports a shared underlying representation (a "platonic" space) that different inputs about the same
@@ -13,7 +40,7 @@ description), do the vectors that AI models produce from those inputs agree?
 
 The page sets out both claims, shows every number, and states what they add up to.
 
-## Result: Claim B stands
+## The results in detail
 
 **In this test, isomorphic input data did not produce isomorphic vector spaces.** The scan and the descriptions encode the
 same room, but the models' vectors didn't keep that shared structure. With everyday descriptions, scan and description
@@ -54,7 +81,7 @@ structure was only partly kept, and pairing a scan with its description took a f
      (14.4 and 2.9 'uj: the same 5.0 m and 1.0 m in Klingon units)
 
    That should bias the results toward Claim A, and here a reader that parses the numbers matches the scan exactly
-   (1.00). The models' structures agree only partly, at 0.19 to 0.54. Head-on, they still can't pair a scan with its
+   (1.00). The models' structures agree only partly, at 0.18 to 0.54. Head-on, they still can't pair a scan with its
    description. Only once a rotation is fitted on the other positions does the right description come out first, 12–22%
    of the time (by chance: 0.8%). So there is a real link, but partial, and it needs both the same numbers in each input
    and a fitted mapping.
@@ -89,7 +116,7 @@ answer.
 | Is the room in the vectors? (a decoder per input type) | Can the object's position be read back out of the description vectors at all? | R² −0.19 to 0.16 (scan vectors 0.88 to 0.99; achievable 0.94) | Mostly not. The description vectors keep what's named but lose where things are |
 | Same spot, different object (lamp vs plant vs chair) | Is the concept shared: do the scan and the description agree on which objects are alike? | Agreement −0.02 to 0.10 (chance about ±0.14) | No sign of it, though each side identifies the object on its own |
 | English vs Klingon (inside each model) | Do two languages describing the same room meet inside one model? | Agreement 0.00 to 0.01 | No. Same facts, different words, unrelated vectors |
-| Most charitable case: identical data ("5.0 meters from the north wall") | When the description carries exactly the same measurements as the scan, do the models relate them? | Agreement 0.19 to 0.54 (best possible 1.00); rotated: first 12–22% (chance 0.8%) | Partly, and only with a fitted mapping. Head-on, still no match |
+| Most charitable case: identical data ("5.0 meters from the north wall") | When the description carries exactly the same measurements as the scan, do the models relate them? | Agreement 0.18 to 0.54 (best possible 1.00); rotated: first 12–22% (chance 0.8%) | Partly, and only with a fitted mapping. Head-on, still no match |
 
 Two models were used so that a result can't be one model's quirk. They agreed in every row.
 

@@ -143,3 +143,25 @@ table.direct.compact td.chance { color: var(--muted); }
 table.direct.compact tr.ceiling-row td { font-weight: 700; border-top: 1px solid var(--axis); }
 table.direct.compact tr.check-row td { font-style: italic; color: var(--ink-2); }
 table.direct.compact.main td:first-child { white-space: nowrap; }
+
+/* scorecard */
+.scorecard-card { max-width: 1100px; margin: 12px 0; border-left: 4px solid var(--accent); }
+.scorecard-card h2 { font-size: 1.2rem; }
+table.scorecard { border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+table.scorecard th { text-align: left; font-size: 0.76rem; color: var(--ink-2); padding: 4px 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+table.scorecard td { padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; vertical-align: middle; }
+table.scorecard td.q { white-space: normal; min-width: 260px; max-width: 360px; }
+table.scorecard tr.group-row td { font-weight: 700; color: var(--ink); background: var(--page); border-bottom: 1px solid var(--axis); padding-top: 10px; }
+table.scorecard td.verdict-claimb { font-weight: 700; color: var(--ink-2); }
+table.scorecard td.verdict-claima { font-weight: 700; color: var(--accent); }
+table.scorecard td.verdict-between { font-weight: 700; color: #b5651d; }
+.sc-bar { position: relative; width: 200px; height: 14px; background: var(--grid); border-radius: 7px; }
+.sc-found { position: absolute; top: 2px; bottom: 2px; min-width: 4px; background: #e8913a; border-radius: 5px; }
+.sc-a, .sc-b { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; }
+.sc-a { background: var(--accent); }
+.sc-b { background: var(--ink-2); }
+.sc-legend { font-size: 0.8rem; color: var(--ink-2); }
+.sc-key { display: inline-block; vertical-align: middle; margin: 0 4px 0 10px; border-radius: 2px; }
+.sc-key-a { width: 3px; height: 14px; background: var(--accent); }
+.sc-key-b { width: 3px; height: 14px; background: var(--ink-2); margin-left: 0; }
+.sc-key-found { width: 18px; height: 10px; background: #e8913a; }

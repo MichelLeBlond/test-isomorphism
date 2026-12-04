@@ -332,6 +332,77 @@ function drawSplit() {
   const box = $("#split"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
 }
 
+// ---------------------------------------------------------------- scorecard (top of page)
+// Each line: what Claim B predicts (what the raw inputs share, or chance), what Claim A predicts (the best possible
+// with these inputs), and the range the four model readouts scored. Gaps use the best readout, the most favourable to A.
+function scorecardRows() {
+  const models = R.models.map((m) => m.id).filter((m) => m !== "raw");
+  const rows = [];
+  const split = (m, pair, key) => R.split[m].find((r) => r.pair === pair).all[key];
+  const shared = (pair) => models.map((m) => R.shared.find((d) => d.model === m && `${d.a}|${d.b}` === pair));
+  const ce = R.ceiling;
+  rows.push({ group: "Everyday descriptions (the main test)" });
+  rows.push({ q: "Do the scan and the English description share the same structure?", unit: "agreement",
+    b: split("raw", "scan|english", "rho"), a: ce.english.rho, found: models.map((m) => split(m, "scan|english", "rho")) });
+  rows.push({ q: "Do they share the same nearest neighbours?", unit: "share",
+    b: split("raw", "scan|english", "mknn"), a: ce.english.mknn, found: models.map((m) => split(m, "scan|english", "mknn")) });
+  rows.push({ q: "Do the English and Klingon descriptions share the same structure?", unit: "agreement",
+    b: split("raw", "english|klingon", "rho"), a: ce.english_klingon.rho, found: models.map((m) => split(m, "english|klingon", "rho")) });
+  rows.push({ q: "Given a scan, does the model pick out its own description?", unit: "pct",
+    b: 1 / N, a: ce.english.top1, found: shared("scan|english").map((d) => d.top1) });
+  rows.push({ q: "…and after fitting a rotation to line them up?", unit: "pct",
+    b: 1 / N, a: ce.english.top1, found: shared("scan|english").map((d) => d.rotation.top1) });
+  const M = R.measured;
+  if (M) {
+    const mrow = (m) => M.rows.find((r) => r.model === m);
+    const raw = mrow("raw");
+    rows.push({ group: "Most charitable case: identical measurements in scan and text" });
+    rows.push({ q: "Do the scan and the English description share the same structure?", unit: "agreement",
+      b: raw.pairs["scan|english"].rho, a: M.ceiling.english.rho, found: models.map((m) => mrow(m).pairs["scan|english"].rho) });
+    rows.push({ q: "Given a scan, does the model pick out its own description?", unit: "pct",
+      b: 1 / M.n, a: M.ceiling.english.top1, found: models.map((m) => mrow(m).direct["scan|english"].no_map.top1) });
+    rows.push({ q: "…and after fitting a rotation to line them up?", unit: "pct",
+      b: 1 / M.n, a: M.ceiling.english.top1, found: models.map((m) => mrow(m).direct["scan|english"].rotation.top1) });
+  }
+  return rows;
+}
+function drawScorecard() {
+  const fmt = (v, unit) => (unit === "pct" ? `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%` : v.toFixed(2));
+  const gap = (v, unit) => {
+    const mag = unit === "pct" ? `${Math.abs(v * 100).toFixed(0)} pts` : Math.abs(v).toFixed(2);
+    return /^0(\.00)?( pts)?$/.test(mag) ? mag : (v >= 0 ? "+" : "−") + mag;
+  };
+  const t = el("table", { class: "scorecard" });
+  const h = el("tr");
+  ["Question", "Claim B predicts", "Claim A predicts", "Found (4 readouts)", "", "Gap to A", "Gap to B", "Closer to"]
+    .forEach((x) => h.append(el("th", {}, x)));
+  const thead = el("thead"); thead.append(h); t.append(thead);
+  const tb = el("tbody");
+  for (const r of scorecardRows()) {
+    if (r.group) { const tr = el("tr", { class: "group-row" }); tr.append(el("td", { colspan: 8 }, r.group)); tb.append(tr); continue; }
+    const lo = Math.min(...r.found), hi = Math.max(...r.found);
+    const ga = hi - r.a, gb = hi - r.b;
+    const verdict = Math.abs(gb) + 0.1 < Math.abs(ga) ? "Claim B" : Math.abs(ga) + 0.1 < Math.abs(gb) ? "Claim A" : "Between";
+    const bar = el("div", { class: "sc-bar", role: "img",
+      "aria-label": `Claim B ${fmt(r.b, r.unit)}, Claim A ${fmt(r.a, r.unit)}, found ${fmt(lo, r.unit)} to ${fmt(hi, r.unit)}` });
+    const pos = (v) => `${Math.max(0, Math.min(1, v)) * 100}%`;
+    const band = el("span", { class: "sc-found" });
+    band.style.left = pos(lo); band.style.width = `calc(${pos(hi)} - ${pos(lo)} + 4px)`;
+    const tb_ = el("span", { class: "sc-b" }); tb_.style.left = pos(r.b);
+    const ta = el("span", { class: "sc-a" }); ta.style.left = pos(r.a);
+    bar.append(band, tb_, ta);
+    const tr = el("tr");
+    const cells = [r.q, fmt(r.b, r.unit), fmt(r.a, r.unit), `${fmt(lo, r.unit)} to ${fmt(hi, r.unit)}`];
+    cells.forEach((x, k) => tr.append(el("td", k === 0 ? { class: "q" } : {}, x)));
+    const bc = el("td"); bc.append(bar); tr.append(bc);
+    tr.append(el("td", {}, gap(ga, r.unit)), el("td", {}, gap(gb, r.unit)),
+              el("td", { class: "verdict-" + verdict.replace(" ", "").toLowerCase() }, verdict));
+    tb.append(tr);
+  }
+  t.append(tb);
+  const box = $("#scorecard"); box.innerHTML = ""; const sc = el("div", { class: "scroll" }); sc.append(t); box.append(sc);
+}
+
 // ---------------------------------------------------------------- main comparison
 function pairStat(model, a, b) {
   const row = (R.split[model] || []).find((r) => r.pair === `${a}|${b}`);
@@ -466,7 +537,7 @@ fetch("data/results.json", { cache: "no-cache" }).then((r) => r.json()).then((da
   INDEX = new Map(R.scenes.map((s, i) => [key(s), i]));
   DIST.truth = decode(R.truth);
   for (const s of R.spaces) DIST[s.id] = decode(s.dist);
-  buildRoom(); buildMaps(); drawStructural(); drawSplit(); drawSweep(); drawMain(); drawProbe(); drawMeasured();
+  buildRoom(); buildMaps(); drawScorecard(); drawStructural(); drawSplit(); drawSweep(); drawMain(); drawProbe(); drawMeasured();
   drawRoom(); drawInputs(); drawMaps(); drawDirect();
   $("#reset").addEventListener("click", () => select(R.default_index));
   document.querySelectorAll("#types button").forEach((b) => b.addEventListener("click", () => {
