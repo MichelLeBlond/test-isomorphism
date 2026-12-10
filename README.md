@@ -1,3 +1,8 @@
+# Forked from https://github.com/jehtee/test-isomorphism
+# Added jupyter notebooks to run the code on Kaggle and confirm results
+The notebooks pull from Johns repo but can be modified to pull from here.
+the json results can be run with python on local machines .
+
 # One room, three descriptions: do the vectors agree?
 
 A static simulator for one question. If a room is given three ways (a scan, an English description and a Klingon
